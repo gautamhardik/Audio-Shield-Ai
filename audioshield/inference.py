@@ -23,6 +23,7 @@ from __future__ import annotations
 import math
 import threading
 import time
+import warnings
 from dataclasses import dataclass
 
 import numpy as np
@@ -36,6 +37,9 @@ SEGMENT_WINDOW_S = 2.0
 MAX_SEGMENTS = 8
 
 MODEL_NAME = "WavLM-base-plus + BiLSTM + attention pooling"
+
+# Raised inside WavLM by PyTorch on every call; harmless for this model.
+warnings.filterwarnings("ignore", message="Support for mismatched key_padding_mask")
 
 
 def decision_score(prob: float, threshold: float) -> float:
