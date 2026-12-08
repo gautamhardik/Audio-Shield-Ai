@@ -1,15 +1,25 @@
-import os, json, warnings
+import json
+import warnings
 from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.metrics import (
-    accuracy_score, precision_score, recall_score, f1_score,
-    roc_auc_score, roc_curve, precision_recall_curve, confusion_matrix,
-    ConfusionMatrixDisplay, classification_report, auc
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+    roc_curve,
+    precision_recall_curve,
+    confusion_matrix,
+    ConfusionMatrixDisplay,
+    auc,
 )
+
 warnings.filterwarnings("ignore")
 plt.style.use("seaborn-v0_8-darkgrid")
 COLORS = ["#2E86AB", "#A23B72", "#F18F01", "#C73E1D", "#3B1F2B"]
@@ -17,17 +27,20 @@ COLORS = ["#2E86AB", "#A23B72", "#F18F01", "#C73E1D", "#3B1F2B"]
 RESULTS_DIR = Path(__file__).parent / "results_for"
 FIGURES_DIR = RESULTS_DIR / "figures"
 
+
 def compute_eer(y_true, y_score):
     fpr, tpr, thresholds = roc_curve(y_true, y_score)
     fnr = 1 - tpr
     eer = fpr[np.nanargmin(np.abs(fnr - fpr))]
     return float(eer), float(thresholds[np.nanargmin(np.abs(fnr - fpr))])
 
+
 def main():
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     pred_path = RESULTS_DIR / "for_predictions.csv"
     if not pred_path.exists():
-        print(f"ERROR: {pred_path} not found"); return
+        print(f"ERROR: {pred_path} not found")
+        return
 
     df = pd.read_csv(pred_path)
     y_true, y_pred, y_prob = df["true_label"].values, df["prediction"].values, df["fake_probability"].values
@@ -69,12 +82,12 @@ def main():
     print(f"  Fake:                 {(y_true == 1).sum()}")
     print(f"Correct predictions:    {correct}")
     print(f"Incorrect predictions:  {errors}")
-    print(f"\nAccuracy:   {accuracy*100:.2f}%")
-    print(f"Precision:  {precision:.4f} ({precision*100:.2f}%)")
-    print(f"Recall:     {recall:.4f} ({recall*100:.2f}%)")
-    print(f"F1 Score:   {f1:.4f} ({f1*100:.2f}%)")
+    print(f"\nAccuracy:   {accuracy * 100:.2f}%")
+    print(f"Precision:  {precision:.4f} ({precision * 100:.2f}%)")
+    print(f"Recall:     {recall:.4f} ({recall * 100:.2f}%)")
+    print(f"F1 Score:   {f1:.4f} ({f1 * 100:.2f}%)")
     print(f"ROC-AUC:    {auc_score:.4f}")
-    print(f"EER:        {eer*100:.2f}%")
+    print(f"EER:        {eer * 100:.2f}%")
 
     with open(RESULTS_DIR / "for_metrics.json", "w") as f:
         json.dump(metrics, f, indent=2)
@@ -87,8 +100,10 @@ def main():
     disp.plot(ax=ax, cmap="Blues", values_format="d", colorbar=False)
     ax.set_title("Confusion Matrix — FoR Test Set", fontsize=14, fontweight="bold", pad=20)
     for text in ax.texts:
-        text.set_fontsize(14); text.set_fontweight("bold")
-    ax.set_xlabel("Predicted Label", fontsize=12); ax.set_ylabel("True Label", fontsize=12)
+        text.set_fontsize(14)
+        text.set_fontweight("bold")
+    ax.set_xlabel("Predicted Label", fontsize=12)
+    ax.set_ylabel("True Label", fontsize=12)
     plt.tight_layout()
     fig.savefig(FIGURES_DIR / "confusion_matrix.png", dpi=150, bbox_inches="tight")
     plt.close(fig)
@@ -101,12 +116,22 @@ def main():
     ax.plot([0, 1], [0, 1], color="gray", lw=1.5, linestyle="--", alpha=0.7)
     ax.fill_between(fpr, tpr, alpha=0.15, color=COLORS[0])
     eer_idx = np.nanargmin(np.abs(np.array(fpr) - (1 - np.array(tpr))))
-    ax.scatter(fpr[eer_idx], tpr[eer_idx], color=COLORS[2], s=120, zorder=5,
-               label=f"EER = {eer*100:.2f}%", edgecolors="black", linewidth=1)
-    ax.set_xlabel("False Positive Rate", fontsize=12); ax.set_ylabel("True Positive Rate", fontsize=12)
+    ax.scatter(
+        fpr[eer_idx],
+        tpr[eer_idx],
+        color=COLORS[2],
+        s=120,
+        zorder=5,
+        label=f"EER = {eer * 100:.2f}%",
+        edgecolors="black",
+        linewidth=1,
+    )
+    ax.set_xlabel("False Positive Rate", fontsize=12)
+    ax.set_ylabel("True Positive Rate", fontsize=12)
     ax.set_title("ROC Curve — FoR Test Set", fontsize=14, fontweight="bold", pad=15)
     ax.legend(loc="lower right", fontsize=11, framealpha=0.9)
-    ax.set_xlim(-0.02, 1.02); ax.set_ylim(-0.02, 1.02)
+    ax.set_xlim(-0.02, 1.02)
+    ax.set_ylim(-0.02, 1.02)
     ax.grid(True, alpha=0.3)
     plt.tight_layout()
     fig.savefig(FIGURES_DIR / "roc_curve.png", dpi=150, bbox_inches="tight")
@@ -120,11 +145,15 @@ def main():
     ax.plot(recall_vals, precision_vals, color=COLORS[1], lw=2.5, label=f"PR Curve (AUC = {pr_auc:.4f})")
     ax.fill_between(recall_vals, precision_vals, alpha=0.15, color=COLORS[1])
     baseline = y_true.sum() / len(y_true)
-    ax.axhline(y=baseline, color="gray", lw=1.5, linestyle="--", alpha=0.7, label=f"Baseline ({baseline:.3f})")
-    ax.set_xlabel("Recall", fontsize=12); ax.set_ylabel("Precision", fontsize=12)
+    ax.axhline(
+        y=baseline, color="gray", lw=1.5, linestyle="--", alpha=0.7, label=f"Baseline ({baseline:.3f})"
+    )
+    ax.set_xlabel("Recall", fontsize=12)
+    ax.set_ylabel("Precision", fontsize=12)
     ax.set_title("Precision-Recall Curve — FoR Test Set", fontsize=14, fontweight="bold", pad=15)
     ax.legend(loc="upper right", fontsize=11, framealpha=0.9)
-    ax.set_xlim(-0.02, 1.02); ax.set_ylim(-0.02, 1.05)
+    ax.set_xlim(-0.02, 1.02)
+    ax.set_ylim(-0.02, 1.05)
     ax.grid(True, alpha=0.3)
     plt.tight_layout()
     fig.savefig(FIGURES_DIR / "pr_curve.png", dpi=150, bbox_inches="tight")
@@ -137,9 +166,11 @@ def main():
         subset = df[df["true_label"] == label_val]["fake_probability"]
         ax.hist(subset, bins=50, color=color, alpha=0.7, edgecolor="white", linewidth=0.5)
         ax.axvline(x=0.5, color="black", linestyle="--", linewidth=1.5, alpha=0.6, label="Threshold (0.5)")
-        ax.set_xlabel("Fake Probability", fontsize=11); ax.set_ylabel("Count", fontsize=11)
+        ax.set_xlabel("Fake Probability", fontsize=11)
+        ax.set_ylabel("Count", fontsize=11)
         ax.set_title(f"{label}", fontsize=13, fontweight="bold")
-        ax.legend(fontsize=9); ax.grid(True, alpha=0.3)
+        ax.legend(fontsize=9)
+        ax.grid(True, alpha=0.3)
     fig.suptitle("Confidence Score Distribution by Class — FoR", fontsize=15, fontweight="bold", y=1.02)
     plt.tight_layout()
     fig.savefig(FIGURES_DIR / "score_distribution.png", dpi=150, bbox_inches="tight")
@@ -149,6 +180,7 @@ def main():
     print(f"\n{'=' * 60}")
     print(f"All figures saved to: {FIGURES_DIR}")
     print(f"{'=' * 60}")
+
 
 if __name__ == "__main__":
     main()
