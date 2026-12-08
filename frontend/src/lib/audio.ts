@@ -63,8 +63,8 @@ function fft(re: Float64Array, im: Float64Array) {
 }
 
 /** Spectrogram as SPEC_ROWS × SPEC_COLS values in 0..1 (log frequency, dB scaled). */
-export function spectrogram(buffer: AudioBuffer): Float32Array {
-  const x = mono(buffer);
+export function spectrogram(buffer: AudioBuffer, maxSeconds = 30): Float32Array {
+  const x = mono(buffer, maxSeconds);
   const sr = buffer.sampleRate;
   const size = 2048;
   const out = new Float32Array(SPEC_ROWS * SPEC_COLS);
