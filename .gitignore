@@ -40,3 +40,5 @@ combined_dataset_evaluation/for_data/
 # Secrets
 .env
 .env.*
+# Built web app (produced by `npm run build` in frontend/ or by the Docker build)
+static/
