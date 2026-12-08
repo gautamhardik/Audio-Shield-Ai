@@ -8,9 +8,11 @@ How a clip is scored
   than 2 s is dropped) and the highest fake probability counts: a recording
   is flagged if any part of it looks synthetic.
 * **Segments.** Up to 8 evenly spaced 2 s windows across the analysed audio,
-  each scored on its own with the same threshold. They show where in the
-  clip the model reacts; they are indicative, since 2 s is shorter than most
-  training clips.
+  each scored on its own. They show where in the clip the model reacts most.
+  They are not verdicts: 2 s is shorter than most training clips, and in
+  testing some 2 s windows of genuine speech crossed the threshold while the
+  whole clip was correctly scored as genuine. ``above_threshold`` says so
+  per window; the clip verdict is the only verdict.
 * **Decision score.** ``sigmoid(logit(p) - logit(threshold))``: 0.5 at the
   threshold, towards 1 for fake, towards 0 for real. It re-centres the raw
   probability on the decision threshold; it is not a calibrated probability.
@@ -118,7 +120,7 @@ class Detector:
                     "end": round(b / SAMPLE_RATE, 2),
                     "fake_probability": round(p, 5),
                     "decision_score": round(decision_score(p, self.threshold), 4),
-                    "verdict": "fake" if p >= self.threshold else "real",
+                    "above_threshold": p >= self.threshold,
                 }
             )
 
