@@ -80,7 +80,6 @@ def main():
     audio_buffer = []
     meta_buffer = []
 
-    results = []
     saved_count = 0
 
     def flush_buffer():
@@ -126,20 +125,14 @@ def main():
 
     for filepath, label in tqdm(all_files, desc="Inference"):
         try:
-            audio, sr = librosa.load(filepath, sr=SAMPLE_RATE)
-            if audio.ndim > 1:
-                audio = audio.mean(axis=1)
-            audio_buffer.append(audio)
-            meta_buffer.append(
-                {
-                    "filename": filepath.name,
-                    "true_label": label,
-                }
-            )
-            if len(audio_buffer) >= BATCH_SIZE:
-                flush_buffer()
+            audio, sr = librosa.load(filepath, sr=SAMPLE_RATE)  # mono by default
         except Exception as e:
             print(f"  Error: {filepath.name}: {e}")
+            continue
+        audio_buffer.append(audio)
+        meta_buffer.append({"filename": filepath.name, "true_label": label})
+        if len(audio_buffer) >= BATCH_SIZE:
+            flush_buffer()
     flush_buffer()
 
     df = pd.DataFrame(results)

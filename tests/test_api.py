@@ -24,7 +24,7 @@ def test_detect_fake_is_consistent(client):
     assert body["fake_probability"] >= body["threshold"]
     assert body["confidence"] > 0.5
     assert body["decision_score"] > 0.5
-    assert all(s["verdict"] == "fake" for s in body["segments"])
+    assert all(s["above_threshold"] for s in body["segments"])
     assert body["audio"]["duration_seconds"] == pytest.approx(2.0)
     assert len(body["signal"]["envelope"]) == 160
 
@@ -52,6 +52,7 @@ def test_detect_real_confidence_refers_to_verdict(client):
 )
 def test_no_path_traversal(client, path):
     r = client.get(path)
+    assert r.status_code == 404
     assert "TOP SECRET" not in r.text
     assert "[fonts]" not in r.text and "root:" not in r.text
 
@@ -163,3 +164,78 @@ def test_windows():
     assert segment_windows(sr) == [(0, sr)]
     segs = segment_windows(30 * sr)
     assert len(segs) == 8 and segs[-1][1] == 30 * sr
+
+
+def test_samples_listing(make_client, tmp_path):
+    root = tmp_path / "no-samples"
+    (root / "for" / "fake").mkdir(parents=True)
+    (root / "for" / "fake" / "a.wav").write_bytes(wav_bytes())
+    (root / "for" / "other").mkdir()
+    (root / "for" / "other" / "b.wav").write_bytes(b"x")
+    with make_client() as c:
+        items = c.get("/api/samples").json()
+        assert items == [
+            {"url": "/samples/for/fake/a.wav", "name": "a", "dataset": "Fake-or-Real", "label": "fake"}
+        ]
+        assert c.get(items[0]["url"]).status_code == 200
+
+
+def test_rejects_too_many_channels_and_high_rates(client):
+    r = upload(client, wav_bytes(channels=9))
+    assert r.status_code == 400 and "channels" in r.json()["detail"]
+    import io
+
+    import numpy as np
+    import soundfile as sf
+
+    buf = io.BytesIO()
+    sf.write(buf, np.full(400_000, 0.3, dtype=np.float32), 384_000, format="WAV", subtype="FLOAT")
+    r = upload(client, buf.getvalue())
+    assert r.status_code == 400 and "sample rate" in r.json()["detail"]
+
+
+def test_quiet_audio_is_flagged(client):
+    body = upload(client, wav_bytes(amp=0.002)).json()
+    assert "quiet" in body["signal"]["warnings"]
+    assert upload(client, wav_bytes(amp=0.5)).json()["signal"]["warnings"] == []
+
+
+def test_multi_window_clip_end_to_end(make_client):
+    with make_client(max_analysis_seconds=30) as c:
+        body = upload(c, wav_bytes(seconds=20)).json()
+        assert body["windows_scored"] == 4  # 0-6, 6-12, 12-18, 18-20 (2 s tail kept)
+        assert len(body["segments"]) == 8
+        assert body["segments"][-1]["end"] == pytest.approx(20.0)
+
+
+def test_413_carries_cors_headers(make_client):
+    with make_client(max_upload_mb=0.5, cors_origins=["https://good.example"]) as c:
+        r = c.post(
+            "/api/detect",
+            files={"file": ("a.wav", b"\0" * (2 * 1024 * 1024), "audio/wav")},
+            headers={"Origin": "https://good.example"},
+        )
+        assert r.status_code == 413
+        assert r.headers["access-control-allow-origin"] == "https://good.example"
+
+
+def test_docs_page_has_no_csp(client):
+    assert "content-security-policy" not in client.get("/docs").headers
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"threshold": 0.0},
+        {"threshold": float("nan")},
+        {"max_upload_mb": float("nan")},
+        {"max_upload_mb": 0},
+        {"max_analysis_seconds": float("inf")},
+        {"max_analysis_seconds": 0.5},
+    ],
+)
+def test_settings_validation(overrides):
+    from audioshield.config import Settings
+
+    with pytest.raises(ValueError):
+        Settings(**overrides)
