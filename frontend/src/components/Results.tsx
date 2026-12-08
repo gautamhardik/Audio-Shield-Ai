@@ -58,8 +58,10 @@ export default function Results({ result, audioUrl, spectrum, onReset }: Props) 
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      aria-live="polite"
     >
+      <p className="sr-only" aria-live="polite">
+        {`${fake ? "Likely synthetic" : "Likely genuine"}, decision score ${pct(result.confidence)}.`}
+      </p>
       <audio ref={audio} src={audioUrl} preload="auto" />
 
       <div className="results-grid">
@@ -260,8 +262,23 @@ function Waveform({ result, time, onSeek }: { result: DetectResult; time: number
         const rect = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
         onSeek(((e.clientX - rect.left) / rect.width) * dur);
       }}
-      role="img"
-      aria-label="Waveform with segment scores; click to seek"
+      role="slider"
+      tabIndex={0}
+      aria-label="Playback position; segment scores shown below the waveform"
+      aria-valuemin={0}
+      aria-valuemax={Math.round(dur * 10) / 10}
+      aria-valuenow={Math.round(time * 10) / 10}
+      aria-valuetext={`${time.toFixed(1)} of ${dur.toFixed(1)} seconds`}
+      onKeyDown={(e) => {
+        const step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+        if (step) {
+          e.preventDefault();
+          onSeek(Math.min(dur, Math.max(0, time + step)));
+        } else if (e.key === "Home" || e.key === "End") {
+          e.preventDefault();
+          onSeek(e.key === "Home" ? 0 : dur);
+        }
+      }}
     >
       {env.map((v, i) => {
         const h = Math.max(2, v * (H - 8));

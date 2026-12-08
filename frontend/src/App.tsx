@@ -19,6 +19,7 @@ export default function App() {
   const abort = useRef<AbortController | null>(null);
   const urlRef = useRef<string | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const maxSecondsRef = useRef(30);
 
   useEffect(() => {
     let alive = true;
@@ -57,7 +58,7 @@ export default function App() {
 
     // The 3D spectrogram is drawn locally while the server scores the clip.
     const spectrumJob = decodeFile(file)
-      .then(spectrogram)
+      .then((buffer) => spectrogram(buffer, maxSecondsRef.current))
       .catch(() => null);
 
     try {
@@ -67,7 +68,10 @@ export default function App() {
       const url = URL.createObjectURL(file);
       urlRef.current = url;
       setState({ phase: "done", file, result, url, spectrum });
-      requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      requestAnimationFrame(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        resultsRef.current?.focus({ preventScroll: true });
+      });
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
       setState({ phase: "error", message: (err as Error).message });
@@ -75,6 +79,7 @@ export default function App() {
   }, []);
 
   const limits = health?.limits ?? { max_upload_mb: 15, max_analysis_seconds: 30 };
+  maxSecondsRef.current = limits.max_analysis_seconds;
 
   return (
     <>
@@ -123,7 +128,7 @@ export default function App() {
             </AnimatePresence>
           </div>
 
-          <div ref={resultsRef} className="results-anchor">
+          <div ref={resultsRef} className="results-anchor" tabIndex={-1} aria-label="Analysis results">
             <AnimatePresence>
               {state.phase === "done" && (
                 <Results key={state.url} result={state.result} audioUrl={state.url} spectrum={state.spectrum} onReset={reset} />

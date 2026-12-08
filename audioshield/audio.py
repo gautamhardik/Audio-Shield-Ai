@@ -67,7 +67,7 @@ def decode(data: bytes, max_seconds: float) -> DecodedAudio:
     except AudioDecodeError:
         raise
     except (sf.LibsndfileError, RuntimeError, TypeError, ValueError) as exc:
-        raise AudioDecodeError("Could not read this file as audio. Use WAV, MP3, FLAC or OGG.") from exc
+        raise AudioDecodeError("Could not read this file as audio. Use WAV, MP3, FLAC, OGG or AIFF.") from exc
 
     if not got:
         raise AudioDecodeError("The file contains no audio.")

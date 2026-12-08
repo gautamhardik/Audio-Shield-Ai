@@ -89,16 +89,16 @@ export function Hero() {
         </motion.div>
         <motion.ul className="facts" {...rise} transition={{ ...rise.transition, delay: 0.55 }}>
           <li>
-            <strong>~0.3 s</strong>
-            <span>per clip on a desktop CPU</span>
+            <strong>~1 s</strong>
+            <span>per clip, on CPU</span>
           </li>
           <li>
-            <strong>4 formats</strong>
-            <span>WAV · MP3 · FLAC · OGG</span>
+            <strong>5 formats</strong>
+            <span>WAV · MP3 · FLAC · OGG · AIFF</span>
           </li>
           <li>
-            <strong>Not stored</strong>
-            <span>audio is analysed in memory</span>
+            <strong>Not kept</strong>
+            <span>audio is discarded after analysis</span>
           </li>
         </motion.ul>
       </div>

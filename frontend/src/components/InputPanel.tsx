@@ -13,7 +13,7 @@ interface Props {
   maxSeconds: number;
 }
 
-const ACCEPT = ".wav,.mp3,.flac,.ogg,.oga,.opus,.aiff,.aif,audio/*";
+const ACCEPT = ".wav,.mp3,.flac,.ogg,.oga,.opus,.aiff,.aif,audio/wav,audio/mpeg,audio/flac,audio/ogg,audio/aiff";
 
 export default function InputPanel({ onFile, disabled, maxUploadMb, maxSeconds }: Props) {
   const [tab, setTab] = useState<Tab>("upload");
@@ -114,7 +114,7 @@ function Dropzone({ onFile, disabled, maxUploadMb, maxSeconds }: Props) {
         Drop a voice clip here, or <u>browse</u>
       </p>
       <p className="drop-meta">
-        WAV, MP3, FLAC or OGG · up to {maxUploadMb} MB · first {maxSeconds} s analysed
+        WAV, MP3, FLAC, OGG or AIFF · up to {maxUploadMb} MB · first {maxSeconds} s analysed
       </p>
       {note && <p className="drop-note">{note}</p>}
     </div>
@@ -127,8 +127,19 @@ function Recorder({ onFile, disabled, maxSeconds }: Omit<Props, "maxUploadMb">) 
   const [level, setLevel] = useState<number[]>(Array(28).fill(0));
   const [error, setError] = useState<string | null>(null);
   const stop = useRef<() => void>(() => {});
+  // Set when the panel goes away (tab switch, new page): stop everything and
+  // never start an analysis the user did not finish recording for.
+  const cancelled = useRef(false);
+  const release = useRef<() => void>(() => {});
 
-  useEffect(() => () => stop.current(), []);
+  useEffect(() => {
+    cancelled.current = false;
+    return () => {
+      cancelled.current = true;
+      stop.current();
+      release.current();
+    };
+  }, []);
 
   const start = async () => {
     setError(null);
@@ -136,8 +147,13 @@ function Recorder({ onFile, disabled, maxSeconds }: Omit<Props, "maxUploadMb">) 
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
     } catch {
+      if (cancelled.current) return;
       setState("error");
       setError("Microphone access was blocked. Allow it in the browser, or upload a file instead.");
+      return;
+    }
+    if (cancelled.current) {
+      stream.getTracks().forEach((t) => t.stop());
       return;
     }
     const recorder = new MediaRecorder(stream);
@@ -158,21 +174,31 @@ function Recorder({ onFile, disabled, maxSeconds }: Omit<Props, "maxUploadMb">) 
       else raf = requestAnimationFrame(tick);
     };
 
-    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    recorder.onstop = async () => {
+    let released = false;
+    release.current = () => {
+      if (released) return;
+      released = true;
       cancelAnimationFrame(raf);
       stream.getTracks().forEach((t) => t.stop());
       ac.close();
+    };
+
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.onstop = async () => {
+      release.current();
+      if (cancelled.current) return;
       setState("processing");
       try {
         const decoded = await decodeFile(new Blob(chunks, { type: recorder.mimeType }));
         if (decoded.duration < 1) throw new Error("short");
         const wav = await toWav(decoded);
+        if (cancelled.current) return;
         setState("idle");
         onFile(new File([wav], `recording-${new Date().toISOString().slice(11, 19).replace(/:/g, "")}.wav`, { type: "audio/wav" }));
       } catch {
+        if (cancelled.current) return;
         setState("error");
-        setError("That recording was too short or could not be read. Try again for at least 2 seconds.");
+        setError("That recording was too short or could not be read. Record for at least a second.");
       }
     };
     stop.current = () => recorder.state === "recording" && recorder.stop();
