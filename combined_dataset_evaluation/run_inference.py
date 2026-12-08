@@ -36,27 +36,6 @@ def load_model(model_path=MODEL_PATH):
     return model
 
 
-@torch.no_grad()
-def predict(audio_array, model, feature_extractor):
-    if len(audio_array) > MAX_AUDIO_LENGTH:
-        audio_array = audio_array[:MAX_AUDIO_LENGTH]
-    feats = feature_extractor(audio_array, sampling_rate=SAMPLE_RATE, return_tensors="pt")
-    iv = feats.input_values.to(DEVICE)
-    am = (
-        feats.attention_mask.to(DEVICE)
-        if hasattr(feats, "attention_mask") and feats.attention_mask is not None
-        else None
-    )
-    logits = model(iv, am)
-    probs = torch.softmax(logits, dim=1)
-    return {
-        "prediction": int(float(probs[0][1].item()) >= THRESHOLD),
-        "real_probability": float(probs[0][0].item()),
-        "fake_probability": float(probs[0][1].item()),
-        "confidence": float(torch.max(probs).item()),
-    }
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--parquet-path", type=str, default=None)
@@ -163,21 +142,22 @@ def main():
                     audio = librosa.resample(audio, orig_sr=sr, target_sr=SAMPLE_RATE)
                 if audio.ndim > 1:
                     audio = audio.mean(axis=1)
+                meta = {
+                    "filename": pg_batch["audio_file_name"][i],
+                    "speaker_id": pg_batch["speaker_id"][i],
+                    "system_id": pg_batch["system_id"][i],
+                    "key": "bonafide" if pg_batch["key"][i] == 0 else "spoof",
+                    "true_label": int(pg_batch["key"][i]),
+                }
+                # Append both together so audio and labels can never drift apart.
                 audio_buffer.append(audio)
-                meta_buffer.append(
-                    {
-                        "filename": pg_batch["audio_file_name"][i],
-                        "speaker_id": pg_batch["speaker_id"][i],
-                        "system_id": pg_batch["system_id"][i],
-                        "key": "bonafide" if pg_batch["key"][i] == 0 else "spoof",
-                        "true_label": int(pg_batch["key"][i]),
-                    }
-                )
+                meta_buffer.append(meta)
                 samples_processed += 1
-                if len(audio_buffer) >= BATCH_SIZE:
-                    flush_buffer()
             except Exception as e:
                 print(f"  Error: {pg_batch['audio_file_name'][i]}: {e}")
+                continue
+            if len(audio_buffer) >= BATCH_SIZE:
+                flush_buffer()
     flush_buffer()
 
     df = pd.DataFrame(results)

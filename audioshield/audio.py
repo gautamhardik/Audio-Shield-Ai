@@ -1,8 +1,10 @@
 """Decode uploaded audio in memory and measure basic signal properties.
 
 Decoding uses libsndfile (through ``soundfile``), which reads WAV, FLAC,
-OGG/Vorbis/Opus, MP3, AIFF and a few others straight from bytes. No temporary
-file is written and nothing is passed to a shell.
+OGG/Vorbis/Opus, MP3, AIFF and a few others straight from bytes; nothing is
+passed to a shell. The file is read in one-second blocks that are mixed down
+to mono straight away, so memory stays small however many channels or
+compressed frames an upload claims.
 """
 
 from __future__ import annotations
@@ -17,6 +19,9 @@ from soxr import resample
 SAMPLE_RATE = 16_000
 MIN_SECONDS = 0.5
 ENVELOPE_POINTS = 160
+MAX_CHANNELS = 8
+MAX_SAMPLE_RATE = 192_000
+QUIET_RMS_DBFS = -45.0
 
 
 class AudioDecodeError(ValueError):
@@ -44,27 +49,41 @@ def decode(data: bytes, max_seconds: float) -> DecodedAudio:
             channels = int(snd.channels)
             fmt = str(snd.format)
             total = int(snd.frames)
-            to_read = min(total, int(max_seconds * sr)) if total > 0 else int(max_seconds * sr)
-            raw = snd.read(frames=to_read, dtype="float32", always_2d=True)
-    except (sf.LibsndfileError, RuntimeError, TypeError) as exc:
+            if not 0 < sr <= MAX_SAMPLE_RATE:
+                raise AudioDecodeError(
+                    f"Unsupported sample rate ({sr} Hz); up to {MAX_SAMPLE_RATE} Hz is accepted."
+                )
+            if not 0 < channels <= MAX_CHANNELS:
+                raise AudioDecodeError(f"Too many channels ({channels}); up to {MAX_CHANNELS} are accepted.")
+            limit = int(max_seconds * sr)
+            parts: list[np.ndarray] = []
+            got = 0
+            while got < limit:
+                block = snd.read(frames=min(sr, limit - got), dtype="float32", always_2d=True)
+                if not len(block):
+                    break
+                parts.append(block.mean(axis=1))
+                got += len(block)
+    except AudioDecodeError:
+        raise
+    except (sf.LibsndfileError, RuntimeError, TypeError, ValueError) as exc:
         raise AudioDecodeError("Could not read this file as audio. Use WAV, MP3, FLAC or OGG.") from exc
 
-    if sr <= 0 or raw.size == 0:
+    if not got:
         raise AudioDecodeError("The file contains no audio.")
-
-    mono = raw.mean(axis=1)
+    mono = np.concatenate(parts)
     if not np.all(np.isfinite(mono)):
         raise AudioDecodeError("The audio contains invalid sample values.")
 
     analysed = len(mono) / sr
-    duration = total / sr if total > 0 else analysed
+    duration = max(total, got) / sr if total > 0 else analysed
     if analysed < MIN_SECONDS:
         raise AudioDecodeError(f"The clip is too short; at least {MIN_SECONDS:g} s of audio is needed.")
+    if float(np.max(np.abs(mono))) < 1e-4:
+        raise AudioDecodeError("The clip is silent.")
 
     samples = mono if sr == SAMPLE_RATE else resample(mono, sr, SAMPLE_RATE, quality="HQ")
     samples = np.ascontiguousarray(samples, dtype=np.float32)
-    if float(np.max(np.abs(samples))) < 1e-4:
-        raise AudioDecodeError("The clip is silent.")
 
     return DecodedAudio(
         samples=samples,
@@ -95,7 +114,16 @@ def signal_stats(samples: np.ndarray) -> dict:
     buckets = np.array_split(np.abs(samples), min(ENVELOPE_POINTS, len(samples)))
     envelope = [round(float(b.max()) / peak, 3) if peak > 0 else 0.0 for b in buckets]
 
+    warnings = []
+    # The model sees raw sample values (no normalisation), as in training, so
+    # very quiet or over-full-scale audio is outside what it learned from.
+    if _dbfs(rms) < QUIET_RMS_DBFS:
+        warnings.append("quiet")
+    if peak > 1.0:
+        warnings.append("over_full_scale")
+
     return {
+        "warnings": warnings,
         "peak_dbfs": _dbfs(peak),
         "rms_dbfs": _dbfs(rms),
         "clipped_fraction": round(float(np.mean(np.abs(samples) >= 0.999)), 4),

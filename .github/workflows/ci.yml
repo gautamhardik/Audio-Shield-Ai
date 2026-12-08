@@ -21,6 +21,7 @@ jobs:
         run: |
           pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements-dev.txt
+          pip check
       - name: Lint
         run: |
           ruff check .

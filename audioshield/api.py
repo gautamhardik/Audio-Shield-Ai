@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from collections.abc import Callable
@@ -23,6 +24,9 @@ from .inference import MODEL_NAME, Detector
 from .model import load_detector, load_feature_extractor
 
 log = logging.getLogger("audioshield")
+
+# Decoding runs outside the model lock; cap how many decodes run at once.
+_DECODE_SLOTS = 2
 
 # Room for multipart boundaries and headers on top of the file itself.
 _MULTIPART_OVERHEAD = 64 * 1024
@@ -165,7 +169,11 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.settings = settings
+    decode_slots = asyncio.Semaphore(_DECODE_SLOTS)
 
+    # Added innermost first: the size limit's 413 still passes through CORS,
+    # so a cross-origin page can read it.
+    app.add_middleware(BodySizeLimit, limit=settings.max_upload_bytes + _MULTIPART_OVERHEAD)
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -174,14 +182,14 @@ def create_app(
             allow_methods=["GET", "POST"],
             allow_headers=["Content-Type"],
         )
-    app.add_middleware(BodySizeLimit, limit=settings.max_upload_bytes + _MULTIPART_OVERHEAD)
     app.add_middleware(SecurityHeaders)
 
     @app.get("/api/health")
-    async def health(request: Request) -> dict:
-        ready = getattr(request.app.state, "detector", None) is not None
+    async def health() -> dict:
+        # The model loads before the server accepts requests, so reaching
+        # this handler means it is ready.
         return {
-            "status": "ok" if ready else "loading",
+            "status": "ok",
             "version": __version__,
             "model": MODEL_NAME,
             "threshold": settings.threshold,
@@ -204,7 +212,8 @@ def create_app(
             raise HTTPException(400, "The file is empty.")
 
         try:
-            audio = await run_in_threadpool(decode, data, settings.max_analysis_seconds)
+            async with decode_slots:
+                audio = await run_in_threadpool(decode, data, settings.max_analysis_seconds)
             result = await run_in_threadpool(detector.analyse, audio)
         except AudioDecodeError as exc:
             raise HTTPException(400, str(exc)) from exc
@@ -224,6 +233,28 @@ def create_app(
         }
         result["model"] = MODEL_NAME
         return result
+
+    @app.get("/api/samples")
+    async def samples() -> list[dict]:
+        """Demo clips shipped in ``samples/<dataset>/<real|fake>/``."""
+        names = {"asvspoof": "ASVspoof 2019 LA", "for": "Fake-or-Real"}
+        root = settings.samples_dir
+        if not root.is_dir():
+            return []
+        out = []
+        for f in sorted(root.glob("*/*/*.wav")):
+            dataset, label = f.parent.parent.name, f.parent.name
+            if label not in ("real", "fake"):
+                continue
+            out.append(
+                {
+                    "url": f"/samples/{dataset}/{label}/{f.name}",
+                    "name": f.stem,
+                    "dataset": names.get(dataset, dataset),
+                    "label": label,
+                }
+            )
+        return out
 
     if settings.samples_dir.is_dir():
         app.mount("/samples", StaticFiles(directory=settings.samples_dir), name="samples")

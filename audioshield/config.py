@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -49,5 +50,7 @@ class Settings:
     def __post_init__(self) -> None:
         if not 0.0 < self.threshold < 1.0:
             raise ValueError("AUDIOSHIELD_THRESHOLD must be between 0 and 1")
-        if self.max_upload_mb <= 0 or self.max_analysis_seconds < 1:
-            raise ValueError("Upload and analysis limits must be positive")
+        if not (math.isfinite(self.max_upload_mb) and 0 < self.max_upload_mb <= 200):
+            raise ValueError("AUDIOSHIELD_MAX_UPLOAD_MB must be between 0 and 200")
+        if not (math.isfinite(self.max_analysis_seconds) and 1 <= self.max_analysis_seconds <= 300):
+            raise ValueError("AUDIOSHIELD_MAX_ANALYSIS_SECONDS must be between 1 and 300")
