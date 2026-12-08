@@ -1,453 +1,225 @@
-
 <div align="center">
 
-# 🛡️ AudioShield AI
+<img src="assets/logo.svg" width="76" alt="AudioShield logo">
 
-### Enterprise-Grade Deepfake Audio Detection & Forensic Analysis Platform
+# AudioShield
 
-**Detect synthetic voices with 99.11% accuracy using self-supervised speech representations, temporal sequence modeling, and attention-based forensic reasoning.**
+**Is that voice real? Upload or record a clip and get a straight answer in about a second.**
 
-[![Python](https://img.shields.io/badge/Python-3.10-blue?logo=python&logoColor=white)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![Transformers](https://img.shields.io/badge/🤗%20Transformers-WavLM-yellow)](https://huggingface.co/docs/transformers/model_doc/wavlm)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
-[![HF Spaces](https://img.shields.io/badge/🤗%20Hugging%20Face-Spaces-orange)](https://hardik-25-audioshield.hf.space/)
-[![Accuracy](https://img.shields.io/badge/Accuracy-99.11%25-cyan)](https://hardik-25-audioshield.hf.space/)
-[![AUC](https://img.shields.io/badge/AUC-0.9994-blue)](https://hardik-25-audioshield.hf.space/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![CI](https://github.com/gautamhardik/Audio-Shield-Ai/actions/workflows/ci.yml/badge.svg)](https://github.com/gautamhardik/Audio-Shield-Ai/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-Hugging%20Face%20Space-F2B33D)](https://huggingface.co/spaces/Hardik-25/audioshield)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2F9E77)](LICENSE)
 
-**[🚀 Live Demo](https://hardik-25-audioshield.hf.space/)** · **[📊 Performance](#-diagnostic-performance-metrics)** · **[🏗️ Architecture](#️-system-architecture)**
+<img src="assets/ui-home.png" alt="AudioShield home page with the 3D spectral field" width="100%">
 
 </div>
 
-<br>
+AudioShield detects **synthetic speech**: voices made by text-to-speech or voice-conversion systems. It runs a fine-tuned [WavLM](https://huggingface.co/microsoft/wavlm-base-plus) model with a BiLSTM and attention head, and it shows its working. You see the fake probability, the decision threshold, how each part of the clip scored, and a 3D spectrogram of what you uploaded.
 
+### See it in 46 seconds
 
-## 🎬Demo
-  
+[![AudioShield launch video, preview](assets/audioshield-launch-preview.gif)](assets/audioshield-launch.mp4)
 
-https://github.com/user-attachments/assets/94c9fae6-26f1-4515-ad30-1f7b50497e81
+Click the preview for the full video (MP4, 14 MB). It was made with [Remotion](https://www.remotion.dev/); the source, the synthesised soundtrack and the screen recordings are in [`launch-video/`](launch-video).
 
+## Contents
 
+- [What you get](#what-you-get)
+- [How it works](#how-it-works)
+- [Accuracy](#accuracy)
+- [Run it](#run-it)
+- [API](#api)
+- [Configuration](#configuration)
+- [Project layout](#project-layout)
+- [Development](#development)
+- [Limitations](#limitations)
+- [Credits and licence](#credits-and-licence)
 
-
----
-
-## 💡 Why AudioShield AI?
-
-Voice cloning technology has crossed a threshold. Tools that once required studios and hours of training data can now clone a voice from seconds of audio — and the output is good enough to fool the human ear. This isn't a hypothetical risk anymore; it's actively being used in financial fraud, impersonation scams, and disinformation.
-
-Most academic deepfake detectors stop at a Jupyter notebook and an accuracy score. **AudioShield AI doesn't.** It's built as a complete, deployable forensic product:
-
-- 🎯 A production-trained model evaluated with rigorous, leak-free methodology
-- 🖥️ A full-stack web application with a real inference backend, not a mock UI
-- 📊 An investigation-grade dashboard that explains *why* a clip was flagged, not just *what* it was flagged as
-- 📄 Exportable forensic reports suitable for documentation and review
-
-The goal was to build something closer to a real security tool than a portfolio script — from raw waveform to actionable forensic verdict.
-
----
-
-## ✨ Key Features
+## What you get
 
 | | |
 |---|---|
-| 🔍 **Real-time Deepfake Detection** | Classifies uploaded audio as Real or Fake in under a second |
-| 🧠 **WavLM Transformer Backbone** | Self-supervised speech foundation model captures prosody, speaker identity, and synthetic artifacts |
-| 🔁 **BiLSTM Temporal Modeling** | Captures sequential dependencies across the embedding sequence in both directions |
-| 🎯 **Attention Pooling** | Learns to weight the most forensically relevant frames instead of naive averaging |
-| 📈 **Confidence & Risk Scoring** | Authenticity score, risk assessment (Low/Medium/High/Critical), and calibrated probability |
-| 🗺️ **Chronological Suspicion Heatmap** | Segment-by-segment breakdown showing exactly where a clip deviates from organic speech patterns |
-| 🎧 **Interactive Waveform Diagnostics** | Playback with suspicious regions highlighted directly on the oscilloscope view |
-| 🕹️ **Forensic Auditory Playground** | Blind-listening challenge — test your ear against the model on real/fake samples |
-| 📑 **Exportable PDF Reports** | One-click forensic investigation reports for documentation and review |
-| 🗂️ **Batch Verification Logs** | Audit trail of historical classifications with filterable risk levels |
-| ⚡ **FastAPI Inference Backend** | Model loads once at startup; serves predictions via a real API, not a notebook loop |
-| 🐳 **Dockerized Deployment** | Single-container deployment to Hugging Face Spaces, reproducible anywhere |
-
----
-
-## 🏗️ System Architecture
-
-### End-to-End Request Flow
-
-```
-┌─────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│    User     │────▶│  React Frontend   │────▶│  FastAPI Backend │
-│  (Browser)  │     │  (Vite + Tailwind)│     │    (Uvicorn)     │
-└─────────────┘     └──────────────────┘     └────────┬────────┘
-                                                        │
-                                                        ▼
-                                          ┌──────────────────────────┐
-                                          │   Audio Preprocessing    │
-                                          │  16kHz · Mono · Normalize│
-                                          └────────────┬─────────────┘
-                                                        ▼
-                                          ┌──────────────────────────┐
-                                          │      deployment_model.pt  │
-                                          │   (loaded once at startup)│
-                                          └────────────┬─────────────┘
-                                                        ▼
-                                            Prediction + Confidence
-                                                        │
-                                                        ▼
-                                          ┌──────────────────────────┐
-                                          │   JSON Response → React   │
-                                          │   Forensic Dashboard      │
-                                          └──────────────────────────┘
-```
-
-### Model Pipeline Architecture
-
-```
-   Audio Input          WavLM Base+           BiLSTM            Attention Pooling        Classifier
-  (WAV/MP3/FLAC)   ──▶  SSL Representation ──▶  Temporal  ──▶     Feature Weights   ──▶   Softmax
-                        (Contextual Embeddings)  Context                                  (Real / Fake)
-```
-
-| Stage | Role |
-|---|---|
-| **Preprocessing** | Resamples to 16kHz, converts to mono, normalizes amplitude, handles variable-length audio via padding/truncation |
-| **WavLM Base+** | Microsoft's self-supervised speech foundation model — extracts rich contextual embeddings capturing speaker traits, prosody, and synthetic artifacts |
-| **BiLSTM** | Models temporal dependencies across the embedding sequence in both forward and backward directions |
-| **Attention Pooling** | Learns to weight the most discriminative frames rather than pooling naively, improving sensitivity to localized synthetic artifacts |
-| **Classifier** | Fully connected layer with dropout + GELU activation, outputting a calibrated Real/Fake probability |
-
-> Pre-trained self-supervised speech representations provide strong zero-shot generalization to unseen deepfake generation methods — a key reason this architecture outperforms handcrafted-feature baselines (MFCC, Chroma, Spectrogram).
-
----
-
-## 🧰 Tech Stack
+| **Three ways in** | Drag in a file (WAV, MP3, FLAC, OGG), record from the microphone, or try one of 32 labelled clips from two public datasets |
+| **A readable verdict** | A gauge centred on the decision threshold, the raw fake probability, and the threshold itself. Nothing is hidden behind a single percentage |
+| **Where it reacted** | Scores for up to eight 2-second windows, shown on the waveform with click-to-seek playback |
+| **The clip in 3D** | A three.js spectrogram of your audio (pitch, energy and time), computed in the browser |
+| **Plain signal facts** | Length, sample rate, peak and RMS level, active audio and clipping, plus a warning when the level is outside what the model was trained on |
+| **Private by design** | Audio is decoded in memory and never written to disk or kept after the response |
 
 <table>
 <tr>
-<td valign="top" width="25%">
-
-**Machine Learning**
-- Python
-- PyTorch
-- Hugging Face Transformers
-- WavLM Base+
-- NumPy · Pandas
-
-</td>
-<td valign="top" width="25%">
-
-**Audio Processing**
-- Librosa
-- SoundFile
-
-</td>
-<td valign="top" width="25%">
-
-**Frontend**
-- React
-- Vite
-- Tailwind CSS
-
-</td>
-<td valign="top" width="25%">
-
-**Backend & Deployment**
-- FastAPI
-- Uvicorn
-- Docker
-- Hugging Face Spaces
-
-</td>
+<td width="50%"><img src="assets/ui-result-synthetic.png" alt="Result for a synthetic clip"></td>
+<td width="50%"><img src="assets/ui-result-genuine.png" alt="Result for a genuine clip"></td>
+</tr>
+<tr>
+<td align="center"><sub>A synthetic ASVspoof clip</sub></td>
+<td align="center"><sub>A genuine Fake-or-Real clip</sub></td>
 </tr>
 </table>
 
----
-
-## 📊 Dataset
-
-Trained and evaluated on a **combined dataset** merging **Fake-or-Real (FoR)** and **ASVspoof 2019 LA** — **162,374** total samples.
-
-| Dataset | Samples |
-|---|---:|
-| ASVspoof 2019 LA | 121,461 |
-| Fake-or-Real (FoR) | 40,913 |
-| **Combined Total** | **162,374** |
-
-| Split | Samples |
-|---:|---:|
-| Training | 55,584 |
-| Validation | 30,919 |
-| Testing | 75,871 |
-
-The test set (75,871 samples) combines 71,237 ASVspoof + 4,634 FoR samples, providing a rigorous held-out evaluation across diverse attack types and recording conditions.
-
----
-
-## 🔬 Audio Preprocessing
-
-Every recording is standardized before feature extraction:
-
-1. **Loading** — via Librosa / SoundFile
-2. **Resampling** — converted to 16kHz (WavLM's expected input rate)
-3. **Mono conversion** — removes channel-based variance
-4. **Normalization** — amplitude-normalized so volume doesn't bias predictions
-5. **Padding / Truncation** — handles variable-length clips during batching (max 96,000 samples / 6 sec)
-
----
-
-## 🧠 Feature Extraction — Why WavLM?
-
-Traditional handcrafted features (MFCC, Chroma, Spectrograms) were deliberately avoided in favor of **WavLM Base+**, Microsoft's self-supervised speech foundation model.
+## How it works
 
 ```
-Raw Audio → WavLM Processor → Transformer Encoder → Contextual Embeddings → BiLSTM → Attention Pooling → Fixed Vector
+audio file ──► decode in memory ──► mono, 16 kHz ──► WavLM-base-plus ──► BiLSTM (2×256) ──► attention pooling ──► MLP ──► P(fake)
+              (libsndfile)         (soxr resampler)   768-d per 20 ms                                                      │
+                                                                                                    fake if P(fake) ≥ 0.0349 ◄┘
 ```
 
-**Why this matters:** WavLM is pretrained on massive unlabeled speech corpora, learning representations of speaker characteristics, prosody, and speech dynamics that generalize far better than hand-engineered spectral features — particularly against unseen deepfake generation methods, which is the failure mode that sinks most academic detectors in the real world.
-
----
-
-## 🏋️ Training Pipeline
-
-- **Loss:** Focal Loss (α=0.25, γ=2.0)
-- **Optimizer:** AdamW (lr=1×10⁻⁵, weight_decay=0.01)
-- **Scheduler:** Cosine with linear warmup (10% warmup steps)
-- **Batch Size:** 32
-- **Max Audio Length:** 6 seconds (96,000 samples at 16kHz)
-- **Epochs:** 7 (early stopping based on AUC improvement)
-- **Mixed Precision:** FP16 via GradScaler
-- **Freeze Strategy:** WavLM frozen for first 2 epochs, then unfrozen for fine-tuning
-- **Output:** `deployment_model.pt` — the exact artifact served in production
-
-The combined dataset was assembled by merging FoR and ASVspoof 2019 LA, then splitting into train/validation/test sets. Training was performed on Kaggle with GPU acceleration.
-
----
-
-## 📈 Diagnostic Performance Metrics
-
-*Evaluated on the combined held-out test set (75,871 samples: 71,237 ASVspoof + 4,634 FoR).*
-
-| Metric | Overall | Real (Bonafide) | Spoof (Fake) |
-|---|---:|---:|---:|
-| **Accuracy** | **99.11%** | — | — |
-| **Precision** | — | 94.14% | 99.87% |
-| **Recall** | — | 99.12% | 99.10% |
-| **F1 Score** | — | 96.57% | 99.49% |
-| **ROC-AUC** | **0.9994** | — | — |
-| **Equal Error Rate (EER)** | **0.89%** | — | — |
-
-</div>
-
----
-
-## ✅ Why These Results Are Trustworthy
-
-High numbers invite skepticism — rightfully so. Here's why this isn't overfitting:
-
-- **No data leakage** — splits were created before training; test data was never seen during training or model selection.
-- **Large, diverse test set** — 75,871 held-out samples spanning two independent datasets with different attack types ensures robust evaluation.
-- **Large training set** — 55,584 labeled samples reduce memorization risk and support generalization.
-- **Transfer learning, not memorization** — performance is driven primarily by WavLM's pretrained representations, not example-level memorization.
-- **Consistent validation/test alignment** — closely matched performance across splits indicates genuine generalization rather than overfitting to validation.
-
----
-
-## 📊 Combined Dataset Evaluation
-
-The model was trained on a combined dataset merging **Fake-or-Real (FoR)** and **ASVspoof 2019 LA**, then evaluated on a held-out test set from the same combined distribution.
-
-### Evaluation Methodology
-
-| Component | Detail |
+| Step | Detail |
 |---|---|
-| **Training Datasets** | FoR + ASVspoof 2019 LA (combined) |
-| **Total Samples** | 162,374 (55,584 train / 30,919 val / 75,871 test) |
-| **Model Checkpoint** | `deployment_model.pt` — best epoch by validation AUC |
-| **Preprocessing** | 16kHz resample, mono, head truncation to 6s, WavLM feature extraction |
-| **Evaluation Type** | In-distribution held-out test |
+| Decode | libsndfile reads the upload from memory in one-second blocks, mixing to mono as it goes. Up to 30 s are analysed |
+| Features | WavLM-base-plus (Microsoft, ~95M parameters), fine-tuned as part of this model. No amplitude normalisation, matching training |
+| Head | Bidirectional LSTM (256 units each way), attention pooling over time, then 512 → 256 → 2 with GELU and dropout |
+| Verdict | A clip of up to 6 s is scored in one pass, exactly as in evaluation. Longer clips are cut into 6 s windows; the highest fake probability decides |
+| Segments | Up to eight 2 s windows, each scored on its own. They show where the model reacts. They are **not** verdicts: a single 2 s window of genuine speech can cross the threshold |
+| Decision score | `sigmoid(logit(p) − logit(threshold))`. It is 50% at the threshold, so the gauge reads naturally. It is a re-centred score, not a calibrated probability |
 
-### Per-Class Metrics
+All weights, WavLM's included, come from `deployment_model.pt`. It is loaded with `torch.load(weights_only=True)` and the WavLM config ships in [`audioshield/wavlm_config/`](audioshield/wavlm_config), so the app needs no network access at start-up.
 
-| Class | Precision | Recall | F1-Score | Support |
-|---|---:|---:|---:|---:|
-| **Real (Bonafide)** | 94.14% | 99.12% | 96.57% | 9,619 |
-| **Spoof (Fake)** | 99.87% | 99.10% | 99.49% | 66,252 |
-| **Overall Accuracy** | **99.11%** | | | **75,871** |
+## Accuracy
 
-The model achieves near-perfect spoof detection (99.87% precision, 99.10% recall) with a slight trade-off in real-class precision (94.14%), meaning it occasionally flags real audio as suspicious — a conservative bias that favors security over false negatives.
+These figures come from the result files in [`combined_dataset_evaluation/`](combined_dataset_evaluation), produced by running the deployed checkpoint at the app's threshold.
 
-### How to Reproduce
+| Test set | Clips | Accuracy | Precision | Recall (fakes caught) | ROC AUC | EER | Source |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Fake-or-Real, test split | 4,634 | **99.68%** | 99.96% | 99.41% | 0.99999 | 0.27% | [`results_for/for_metrics.json`](combined_dataset_evaluation/results_for/for_metrics.json) |
+| ASVspoof 2019 LA, evaluation split (cross-dataset) | 2,000 | **61.50%** | 98.82% | 57.03% | 0.865 | 19.92% | [`results/asvspoof_metrics.json`](combined_dataset_evaluation/results/asvspoof_metrics.json) |
+
+How to read them:
+
+- **In-distribution, the model is very strong; across datasets, it is not.** On ASVspoof's attacks it misses about 43% of fakes. When it does say "fake" it is almost always right (98.8% precision). Some attack systems (A17–A19) are missed most of the time; see [`results/error_summary.json`](combined_dataset_evaluation/results/error_summary.json).
+- **The threshold (0.0349) was set at the equal-error point of a test split**, not on separate validation data, so the in-distribution numbers are somewhat optimistic.
+- **Earlier versions of this README reported 99.11% accuracy** on a 75,871-clip combined test set, with a training set that included ASVspoof. No result file in the repository backs that number. [`models/final_metrics.json`](models/final_metrics.json) records 95.13% accuracy (EER 0.91%) for an unnamed run. The repository's own cross-dataset run of the deployed checkpoint (61.5% on ASVspoof) does not fit a model trained on ASVspoof. Until the training notebooks are published, treat the table above as the supported figures.
+- The evaluation scripts batch clips with zero padding. The app never pads, so its scores can differ slightly from the evaluation run for the same file.
+
+To rerun the evaluation, install the extras in [`combined_dataset_evaluation/requirements.txt`](combined_dataset_evaluation/requirements.txt) and follow [`combined_dataset_evaluation/README.md`](combined_dataset_evaluation/README.md). The ASVspoof evaluation split is a 4.4 GB download.
+
+## Run it
+
+### Online
+
+The [Hugging Face Space](https://huggingface.co/spaces/Hardik-25/audioshield) runs this repository's Docker image. It sleeps when idle, so the first request after a while takes a minute.
+
+### Docker (recommended)
 
 ```bash
-cd combined_dataset_evaluation
-python run_inference_for.py          # Run FoR inference
-python compute_metrics_for.py        # Compute metrics + visualizations
+git lfs install
+git clone https://github.com/gautamhardik/Audio-Shield-Ai.git
+cd Audio-Shield-Ai
+docker build -t audioshield .
+docker run --rm -p 7860:7860 audioshield
 ```
 
-See the [`model evaluation`](model%20evaluation/) directory for full metrics, confusion matrix, ROC/PR curves, and score distributions.
+Open <http://localhost:7860>. The image builds the web app with Node, installs CPU-only PyTorch, runs as a non-root user and has a health check. The model loads in about 10 s.
 
----
+### From source
 
-## 🖥️ Web Application
+You need Python 3.12+, Node 20+ and Git LFS. Without LFS, `deployment_model.pt` is a 130-byte pointer and the app will tell you so.
 
-### Forensic Sandbox
-
-Drag-and-drop upload with reference benchmark cases pulled from the FoR and ASVspoof 2019 LA datasets, plus live duration/sample-rate/inference-time readouts per file.
-
-<img src="assets/forensic-sandbox.png" alt="Forensic Sandbox upload interface" width="100%">
-
-### Investigation Dashboard — Analysis Overview
-
-Authenticity score, detection profile, model backbone, investigation findings, confidence distribution curve, and an acoustic anomaly radar chart (Spectral Inconsistency, Vocoder Footprint, Phase Coherence, Breath Mark Gaps, Jitter/Shimmer Ratio).
-
-<img src="assets/dashboard-overview.png" alt="Forensic Investigation Dashboard - Analysis Overview" width="100%">
-
-### Forensic Metrics — Chronological Suspicion Heatmap
-
-Segment-by-segment breakdown of suspicion scores across the clip timeline, paired with an interactive waveform oscilloscope that highlights suspicious regions directly on playback.
-
-<img src="assets/forensic-metrics-heatmap.png" alt="Chronological suspicion heatmap and waveform diagnostics" width="100%">
-
-### Investigation Report
-
-One-click downloadable forensic PDF report — audio summary, key findings, and full timeline analysis, ready for documentation or review.
-
-<img src="assets/investigation-report.png" alt="Forensic Investigation Report" width="100%">
-
-### Model Pipeline & Diagnostic Metrics
-
-<img src="assets/model-pipeline.png" alt="Model Pipeline Architecture panel" width="100%">
-<img src="assets/performance-metrics.png" alt="Diagnostic Performance Metrics panel" width="100%">
-
----
-
-## 📁 Repository Structure
-
-```
-Audio-Shield-AI/
-│
-├── combined_dataset_evaluation/   # In-distribution evaluation on combined dataset
-│   ├── download_asvspoof.py       # ASVspoof 2019 LA download script
-│   ├── run_inference.py           # Pure inference on ASVspoof
-│   ├── compute_metrics.py         # Metrics + visualizations
-│   ├── error_analysis.py          # FP/FN + attack-type analysis
-│   ├── generalization_report.py   # Honest generalization report
-│   ├── run_all.py                 # Orchestrator
-│   ├── asvspoof_data/             # Dataset (downloaded)
-│   ├── results/                   # Metrics + CSVs
-│   └── figures/                   # ROC, PR, confusion matrix, etc.
-│
-├── notebooks/
-│   ├── 1_eda-data-validation.ipynb
-│   ├── 2_preprocessing.ipynb
-│   ├── 3_Model.ipynb
-│   ├── 4_Evaluation.ipynb
-│   └── 5_inference.ipynb
-│
-├── audioshield-app/              # React frontend source (Vite)
-│   └── src/
-│       ├── App.tsx
-│       └── index.css
-│
-├── static/                       # Built frontend (served by FastAPI)
-├── assets/                       # Screenshots and images
-├── deployment_model.pt           # Trained model checkpoint
-├── app.py                        # FastAPI server
-├── Dockerfile
-├── requirements.txt
-├── .gitignore
-└── README.md
-```
-
----
-
-## 🚀 Getting Started
-
-### Reproduce Training (Kaggle)
-
-The notebooks were developed entirely on **Kaggle** to take advantage of free GPU access and the dataset's native Kaggle hosting — avoiding a ~70,000-file local download and giving anyone reproducing this work a zero-setup environment.
-
-1. Open `notebooks/1_eda-data-validation.ipynb` in a new Kaggle Notebook
-2. Attach the Fake-or-Real Audio Dataset
-3. Enable GPU acceleration (Settings → Accelerator → GPU)
-4. Run notebooks sequentially: `1 → 2 → 3 → 4`
-
-### Local Deployment
-
-**Clone the repository**
 ```bash
-git clone https://github.com/gautamhardik/Audio-Shield-AI.git
-cd Audio-Shield-AI
-```
-
-**Backend**
-```bash
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
-uvicorn app:app --reload --port 7860
+
+cd frontend && npm ci && npm run build && cd ..          # builds the web app into static/
+uvicorn app:app --port 7860
 ```
 
-**Frontend (development)**
+For frontend work, run the API on port 7862 and use `npm run dev` in `frontend/`. Vite proxies `/api` and `/samples` to the API; set `AUDIOSHIELD_BACKEND` to change the target.
+
+## API
+
+Interactive docs are at `/docs`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/detect` | Multipart upload, field `file`. Returns the analysis |
+| `GET` | `/api/health` | Status, version, threshold and limits |
+| `GET` | `/api/samples` | The bundled demo clips with their dataset labels |
+
 ```bash
-cd audioshield-app
-npm install
-npm run dev
+curl -F "file=@samples/for/fake/file1.wav" http://localhost:7860/api/detect
 ```
 
-**Docker (full stack)**
+```jsonc
+{
+  "verdict": "fake",                 // "real" or "fake": the only verdict
+  "fake_probability": 0.63036,       // model output
+  "threshold": 0.03487666696310043,
+  "decision_score": 0.9792,          // 0.5 at the threshold
+  "confidence": 0.9792,              // decision score towards the verdict shown
+  "windows_scored": 1,
+  "segments": [{ "start": 0.0, "end": 1.97, "fake_probability": 0.63036, "decision_score": 0.9792, "above_threshold": true }],
+  "signal": { "warnings": [], "peak_dbfs": -5.7, "rms_dbfs": -17.8, "clipped_fraction": 0.0, "active_fraction": 0.795, "envelope": [/* 160 values */] },
+  "audio": { "filename": "file1.wav", "format": "WAV", "size_bytes": 94620, "duration_seconds": 1.97, "analysed_seconds": 1.97, "sample_rate": 24000, "channels": 1, "truncated": false },
+  "inference_seconds": 0.968,
+  "model": "WavLM-base-plus + BiLSTM + attention pooling"
+}
+```
+
+Errors are JSON with a `detail` message. Unreadable, silent or too-short audio returns **400**, an upload over the limit returns **413**, and an unexpected failure returns **500** with no internal details.
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `AUDIOSHIELD_THRESHOLD` | `0.03487666696310043` | Fake-probability cut-off |
+| `AUDIOSHIELD_MAX_UPLOAD_MB` | `15` | Largest accepted upload (up to 200) |
+| `AUDIOSHIELD_MAX_ANALYSIS_SECONDS` | `30` | Audio analysed per request (1–300) |
+| `AUDIOSHIELD_CORS_ORIGINS` | *(none)* | Comma-separated origins allowed to call the API from other sites. Credentials are never allowed |
+| `AUDIOSHIELD_MODEL_PATH` | `deployment_model.pt` | Checkpoint location |
+| `AUDIOSHIELD_STATIC_DIR` | `static` | Built web app |
+| `AUDIOSHIELD_SAMPLES_DIR` | `samples` | Demo clips |
+
+Security defaults:
+
+- Static files are served by Starlette's `StaticFiles`, which blocks path traversal.
+- Bodies over the limit are refused before parsing.
+- Uploads over 8 channels or above 192 kHz are rejected.
+- Decodes and inference are throttled.
+- Every page gets a strict Content-Security-Policy, `nosniff` and a referrer policy.
+
+## Project layout
+
+```
+app.py                       entry point (uvicorn app:app)
+audioshield/
+  api.py                     routes, static files, size limit, security headers
+  audio.py                   in-memory decoding, resampling, signal measurements
+  inference.py               windows, verdict, segment scores, decision score
+  model.py                   network definition and safe checkpoint loading
+  config.py                  settings from environment variables
+  wavlm_config/              WavLM and feature-extractor configs (no download needed)
+frontend/                    React + Vite + three.js web app (built into static/)
+launch-video/                Remotion project for the launch video
+samples/                     32 demo clips with attribution (samples/README.md)
+tests/                       API, decoding and model tests
+combined_dataset_evaluation/ evaluation scripts, metrics, figures and reports
+deployment_model.pt          trained weights (Git LFS, 370 MB)
+```
+
+## Development
+
 ```bash
-docker build -t audioshield-ai .
-docker run -p 7860:7860 audioshield-ai
+pip install -r requirements-dev.txt
+pytest -q                 # 39 tests; the real-model test runs when the weights are present
+ruff check . && ruff format --check .
+cd frontend && npm run typecheck
 ```
 
-### Hugging Face Spaces Deployment
+CI runs lint and tests on every push and pull request. It does not fetch the weights, so the real-model test is skipped there.
 
-The production app runs as a **Docker Space** on Hugging Face, bundling the React frontend, FastAPI backend, and `deployment_model.pt` into a single reproducible container with a public URL:
+## Limitations
 
-**🔗 [hardik-25-audioshield.hf.space](https://hardik-25-audioshield.hf.space/)**
+- Trained on English read speech. Other languages, singing, phone audio and heavy noise are untested.
+- Cross-dataset accuracy is 61.5%. New voice-cloning systems may go undetected.
+- The model reads raw sample values, so very quiet or over-full-scale recordings can shift the score. The app warns when this happens.
+- A verdict is a model's opinion, not forensic proof. Don't use it as the sole basis for decisions about people.
 
----
+## Credits and licence
 
-## 🔮 Future Work
-
-- 🌍 Multilingual deepfake detection
-- 🎙️ Streaming / real-time inference for live calls
-- 🔎 Explainable AI — frame-level saliency visualization
-- 🛡️ Adversarial robustness testing against evasion attacks
-- 📱 Mobile deployment (on-device inference)
-- 📦 Batch analysis API for bulk investigations
-- 🗣️ Speaker attribution / voice fingerprinting
-
----
-
-## 🔬 Model Evaluation
-
-All evaluation code, results, metrics, and visualizations are available in the [`combined_dataset_evaluation/`](combined_dataset_evaluation/) and [`model evaluation`](model%20evaluation/) directories.
-
----
-
-## 🙏 Acknowledgements
-
-- **Microsoft** — for WavLM and the broader speech-SSL research that made this possible
-- **Hugging Face** — Transformers library and Spaces hosting
-- **PyTorch** team
-- **Kaggle** — free GPU compute and dataset hosting
-- Creators of the **Fake-or-Real** and **ASVspoof** datasets
-
----
-
-## 📄 License
-
-Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.
-
----
-
-<div align="center">
-
-### 🛡️ AudioShield AI
-
-*Enterprise Deepfake Audio Detection Platform*
-
-**[Live Demo](https://hardik-25-audioshield.hf.space/)**
-
-If this project was useful or interesting, consider ⭐ starring the repo.
-
-</div>
+- Code: [MIT](LICENSE), © 2026 Hardik Gautam.
+- WavLM-base-plus is by Microsoft ([paper](https://arxiv.org/abs/2110.13900), [model card](https://huggingface.co/microsoft/wavlm-base-plus)).
+- Demo clips come from the [Fake-or-Real](https://bil.eecs.yorku.ca/datasets/) dataset (York University) and [ASVspoof 2019](https://www.asvspoof.org/) Logical Access (University of Edinburgh and partners). They keep their own terms; see [`samples/README.md`](samples/README.md).
+- Fonts: Bricolage Grotesque, Hanken Grotesk and JetBrains Mono (SIL Open Font License), self-hosted through Fontsource.
