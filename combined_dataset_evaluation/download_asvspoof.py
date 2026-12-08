@@ -22,7 +22,7 @@ def download_eval_parquet():
     print("Downloading ASVspoof 2019 LA evaluation split from Hugging Face...")
     print(f"  Repo: {DATASET_REPO}")
     print(f"  File: {EVAL_PARQUET}")
-    print(f"  Size: ~4.38 GB (evaluation split only, NOT the full 15.7 GB dataset)")
+    print("  Size: ~4.38 GB (evaluation split only, NOT the full 15.7 GB dataset)")
     path = hf_hub_download(
         repo_id=DATASET_REPO,
         filename=EVAL_PARQUET,
@@ -40,6 +40,7 @@ def download_eval_parquet():
 def extract_protocol_from_parquet(parquet_path, output_dir):
     """Extract protocol/metadata from the parquet without audio."""
     import pandas as pd
+
     print("Reading parquet metadata (this may take a moment)...")
     df = pd.read_parquet(parquet_path, columns=["speaker_id", "audio_file_name", "system_id", "key"])
     total = len(df)
@@ -77,7 +78,9 @@ def main():
             "split": "evaluation",
             "source_repo": DATASET_REPO,
             "total_samples": len(df),
-            "bonafide": int((df["key"] == 0).sum() if df["key"].dtype in (int, float) else (df["key"] == "bonafide").sum()),
+            "bonafide": int(
+                (df["key"] == 0).sum() if df["key"].dtype in (int, float) else (df["key"] == "bonafide").sum()
+            ),
             "attack_types": int(df["system_id"].nunique()),
             "parquet_path": parquet_path,
             "protocol_path": str(protocol_path),

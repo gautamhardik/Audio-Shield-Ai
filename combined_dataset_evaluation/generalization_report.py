@@ -14,7 +14,7 @@ def load_json(path):
 def generate_report(figures_dir, results_dir, output_path):
     metrics_path = results_dir / "asvspoof_metrics.json"
     if not metrics_path.exists():
-        print(f"ERROR: Metrics file not found. Run compute_metrics.py first.")
+        print("ERROR: Metrics file not found. Run compute_metrics.py first.")
         return
 
     metrics = load_json(metrics_path)
@@ -27,6 +27,15 @@ def generate_report(figures_dir, results_dir, output_path):
     recall = metrics["recall"] * 100
     f1 = metrics["f1_score"] * 100
 
+    # Reference numbers come from the FoR test run, not from hard-coded values.
+    ref = load_json(results_dir.parent / "results_for" / "for_metrics.json")
+    r_acc = ref["accuracy_pct"]
+    r_prec = ref["precision"] * 100
+    r_rec = ref["recall"] * 100
+    r_f1 = ref["f1_score"] * 100
+    r_auc = ref["roc_auc"]
+    r_eer = ref["eer"] * 100
+
     report = f"""# Cross-Dataset Generalization Evaluation Report
 
 ## Summary
@@ -36,20 +45,20 @@ def generate_report(figures_dir, results_dir, output_path):
 | **Training Dataset** | Fake-or-Real (FoR) |
 | **Evaluation Dataset** | ASVspoof 2019 LA (Evaluation Split) |
 | **Fine-Tuning** | None (frozen weights, pure inference) |
-| **Total Samples** | {metrics['total_samples']:,} |
-| **Bonafide** | {metrics['bonafide_count']:,} |
-| **Spoof** | {metrics['spoof_count']:,} |
+| **Total Samples** | {metrics["total_samples"]:,} |
+| **Bonafide** | {metrics["bonafide_count"]:,} |
+| **Spoof** | {metrics["spoof_count"]:,} |
 
 ## Performance Metrics
 
 | Metric | Score | FoR Test Set (Reference) | Delta |
 |---|---|---|---|
-| **Accuracy** | {acc:.2f}% | 99.89% | {acc - 99.89:+.2f}% |
-| **Precision** | {precision:.2f}% | 99.83% | {precision - 99.83:+.2f}% |
-| **Recall** | {recall:.2f}% | 99.96% | {recall - 99.96:+.2f}% |
-| **F1 Score** | {f1:.2f}% | 99.89% | {f1 - 99.89:+.2f}% |
-| **ROC-AUC** | {auc:.4f} | 0.9999 | {auc - 0.9999:+.4f} |
-| **EER** | {eer:.2f}% | 0.11% | {eer - 0.11:+.2f}% |
+| **Accuracy** | {acc:.2f}% | {r_acc:.2f}% | {acc - r_acc:+.2f}% |
+| **Precision** | {precision:.2f}% | {r_prec:.2f}% | {precision - r_prec:+.2f}% |
+| **Recall** | {recall:.2f}% | {r_rec:.2f}% | {recall - r_rec:+.2f}% |
+| **F1 Score** | {f1:.2f}% | {r_f1:.2f}% | {f1 - r_f1:+.2f}% |
+| **ROC-AUC** | {auc:.4f} | {r_auc:.4f} | {auc - r_auc:+.4f} |
+| **EER** | {eer:.2f}% | {r_eer:.2f}% | {eer - r_eer:+.2f}% |
 | **FAR (0.5 threshold)** | {far:.2f}% | — | — |
 | **FRR (0.5 threshold)** | {frr:.2f}% | — | — |
 
@@ -60,7 +69,7 @@ def generate_report(figures_dir, results_dir, output_path):
 The model trained exclusively on Fake-or-Real achieves"""
     if acc >= 97:
         report += f"\n**{acc:.2f}% accuracy** on ASVspoof 2019 LA — a strong generalization result given the cross-dataset gap. "
-        report += "The performance drop from 99.89% (FoR test) is within expected bounds for cross-dataset evaluation."
+        report += f"The performance drop from {r_acc:.2f}% (FoR test) is within expected bounds for cross-dataset evaluation."
     elif acc >= 90:
         report += f"\n**{acc:.2f}% accuracy** on ASVspoof 2019 LA — reasonable generalization. "
         report += "The ~10% drop from FoR test performance is expected due to differences in spoofing techniques, recording conditions, and dataset distributions."
@@ -68,7 +77,7 @@ The model trained exclusively on Fake-or-Real achieves"""
         report += f"\n**{acc:.2f}% accuracy** on ASVspoof 2019 LA — performance degrades as expected for cross-dataset evaluation. "
         report += "ASVspoof contains adversarial spoofing attacks and varied recording conditions not seen during training."
 
-    report += f"""
+    report += """
 
 ### 2. Most Challenging Attack Types
 
@@ -105,8 +114,8 @@ The WavLM Base+ self-supervised representations:
 
 ### 5. Error Analysis
 
-- **False Positives (Real -> Fake)**: {metrics.get('far_at_0.5', 0) * 100:.2f}% of bonafide samples — indicates how often real speech is misclassified as synthetic.
-- **False Negatives (Fake -> Real)**: {metrics.get('frr_at_0.5', 0) * 100:.2f}% of spoof samples — indicates which attacks are most effective at evading detection.
+- **False Positives (Real -> Fake)**: {metrics.get("far_at_0.5", 0) * 100:.2f}% of bonafide samples — indicates how often real speech is misclassified as synthetic.
+- **False Negatives (Fake -> Real)**: {metrics.get("frr_at_0.5", 0) * 100:.2f}% of spoof samples — indicates which attacks are most effective at evading detection.
 
 See `results/asvspoof_errors.csv` for per-sample error details.
 
@@ -131,12 +140,9 @@ This evaluation assesses the model's **cross-dataset generalization** — a subs
 
 def main():
     parser = argparse.ArgumentParser(description="Generate generalization report")
-    parser.add_argument("--results-dir", type=str,
-                        default=str(Path(__file__).parent / "results"))
-    parser.add_argument("--figures-dir", type=str,
-                        default=str(Path(__file__).parent / "figures"))
-    parser.add_argument("--output", type=str,
-                        default=str(Path(__file__).parent / "GENERALIZATION_REPORT.md"))
+    parser.add_argument("--results-dir", type=str, default=str(Path(__file__).parent / "results"))
+    parser.add_argument("--figures-dir", type=str, default=str(Path(__file__).parent / "figures"))
+    parser.add_argument("--output", type=str, default=str(Path(__file__).parent / "GENERALIZATION_REPORT.md"))
     args = parser.parse_args()
 
     generate_report(

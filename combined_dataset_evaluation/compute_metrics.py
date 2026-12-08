@@ -1,4 +1,3 @@
-import os
 import json
 import warnings
 from pathlib import Path
@@ -7,6 +6,7 @@ import argparse
 import numpy as np
 import pandas as pd
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.metrics import (
@@ -49,9 +49,7 @@ def compute_far_frr(y_true, y_pred, y_prob, threshold=0.5):
 def generate_confusion_matrix(y_true, y_pred, output_path):
     fig, ax = plt.subplots(figsize=(8, 7))
     cm = confusion_matrix(y_true, y_pred)
-    disp = ConfusionMatrixDisplay(
-        confusion_matrix=cm, display_labels=["Bonafide (Real)", "Spoof (Fake)"]
-    )
+    disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=["Bonafide (Real)", "Spoof (Fake)"])
     disp.plot(ax=ax, cmap="Blues", values_format="d", colorbar=False)
     ax.set_title("Confusion Matrix — ASVspoof 2019 LA", fontsize=14, fontweight="bold", pad=20)
     for text in ax.texts:
@@ -69,17 +67,20 @@ def generate_confusion_matrix(y_true, y_pred, output_path):
 def generate_roc_curve(y_true, y_prob, output_path, auc_score):
     fpr, tpr, _ = roc_curve(y_true, y_prob)
     fig, ax = plt.subplots(figsize=(8, 7))
-    ax.plot(
-        fpr, tpr, color=COLORS[0], lw=2.5,
-        label=f"ROC Curve (AUC = {auc_score:.4f})"
-    )
+    ax.plot(fpr, tpr, color=COLORS[0], lw=2.5, label=f"ROC Curve (AUC = {auc_score:.4f})")
     ax.plot([0, 1], [0, 1], color="gray", lw=1.5, linestyle="--", alpha=0.7, label="Random Classifier")
     ax.fill_between(fpr, tpr, alpha=0.15, color=COLORS[0])
     eer, eer_thresh = compute_eer(y_true, y_prob)
     eer_idx = np.nanargmin(np.abs(np.array(fpr) - (1 - np.array(tpr))))
     ax.scatter(
-        fpr[eer_idx], tpr[eer_idx], color=COLORS[2], s=120, zorder=5,
-        label=f"EER = {eer:.4f} ({eer*100:.2f}%)", edgecolors="black", linewidth=1
+        fpr[eer_idx],
+        tpr[eer_idx],
+        color=COLORS[2],
+        s=120,
+        zorder=5,
+        label=f"EER = {eer:.4f} ({eer * 100:.2f}%)",
+        edgecolors="black",
+        linewidth=1,
     )
     ax.set_xlabel("False Positive Rate", fontsize=12)
     ax.set_ylabel("True Positive Rate", fontsize=12)
@@ -99,14 +100,12 @@ def generate_pr_curve(y_true, y_prob, output_path):
     precision, recall, _ = precision_recall_curve(y_true, y_prob)
     pr_auc = auc(recall, precision)
     fig, ax = plt.subplots(figsize=(8, 7))
-    ax.plot(
-        recall, precision, color=COLORS[1], lw=2.5,
-        label=f"PR Curve (AUC = {pr_auc:.4f})"
-    )
+    ax.plot(recall, precision, color=COLORS[1], lw=2.5, label=f"PR Curve (AUC = {pr_auc:.4f})")
     ax.fill_between(recall, precision, alpha=0.15, color=COLORS[1])
     baseline = y_true.sum() / len(y_true)
-    ax.axhline(y=baseline, color="gray", lw=1.5, linestyle="--", alpha=0.7,
-               label=f"Baseline ({baseline:.3f})")
+    ax.axhline(
+        y=baseline, color="gray", lw=1.5, linestyle="--", alpha=0.7, label=f"Baseline ({baseline:.3f})"
+    )
     ax.set_xlabel("Recall", fontsize=12)
     ax.set_ylabel("Precision", fontsize=12)
     ax.set_title("Precision-Recall Curve — ASVspoof 2019 LA", fontsize=14, fontweight="bold", pad=15)
@@ -125,14 +124,11 @@ def generate_score_distribution(df, output_path):
     fig, axes = plt.subplots(1, 2, figsize=(14, 6))
     colors = ["#2ECC71", "#E74C3C"]
     labels = ["Bonafide (Real)", "Spoof (Fake)"]
-    for ax, label_val, color, label in zip(
-        axes, [0, 1], colors, labels
-    ):
+    for ax, label_val, color, label in zip(axes, [0, 1], colors, labels):
         subset = df[df["true_label"] == label_val]["fake_probability"]
         ax.hist(subset, bins=50, color=color, alpha=0.7, edgecolor="white", linewidth=0.5)
         ax.axvline(
-            x=0.5, color="black", linestyle="--", linewidth=1.5, alpha=0.6,
-            label="Decision Threshold (0.5)"
+            x=0.5, color="black", linestyle="--", linewidth=1.5, alpha=0.6, label="Decision Threshold (0.5)"
         )
         ax.set_xlabel("Fake Probability", fontsize=11)
         ax.set_ylabel("Count", fontsize=11)
@@ -157,23 +153,30 @@ def generate_attack_type_metrics(df, output_path):
         is_spoof = (y_true == 1).all()
         correct = (y_true == y_pred).sum()
         total = len(y_true)
-        attack_metrics.append({
-            "system_id": system_id,
-            "attack_type": "spoof" if is_spoof else "bonafide",
-            "total": total,
-            "correct": int(correct),
-            "accuracy": float(correct / total) if total > 0 else 0.0,
-            "mean_confidence": float(subset["confidence"].mean()),
-            "mean_fake_prob": float(subset["fake_probability"].mean()),
-        })
+        attack_metrics.append(
+            {
+                "system_id": system_id,
+                "attack_type": "spoof" if is_spoof else "bonafide",
+                "total": total,
+                "correct": int(correct),
+                "accuracy": float(correct / total) if total > 0 else 0.0,
+                "mean_confidence": float(subset["confidence"].mean()),
+                "mean_fake_prob": float(subset["fake_probability"].mean()),
+            }
+        )
     attack_df = pd.DataFrame(attack_metrics)
     attack_df = attack_df.sort_values("accuracy")
     attack_df.to_csv(output_path, index=False)
     print(f"  Saved: {output_path}")
     attack_df_sorted = attack_df.sort_values("accuracy", ascending=True).head(20)
     fig, ax = plt.subplots(figsize=(12, max(6, len(attack_df_sorted) * 0.35)))
-    colors_bar = ["#E74C3C" if acc < 0.8 else "#F39C12" if acc < 0.95 else "#2ECC71" for acc in attack_df_sorted["accuracy"]]
-    bars = ax.barh(range(len(attack_df_sorted)), attack_df_sorted["accuracy"].values, color=colors_bar, edgecolor="white")
+    colors_bar = [
+        "#E74C3C" if acc < 0.8 else "#F39C12" if acc < 0.95 else "#2ECC71"
+        for acc in attack_df_sorted["accuracy"]
+    ]
+    bars = ax.barh(
+        range(len(attack_df_sorted)), attack_df_sorted["accuracy"].values, color=colors_bar, edgecolor="white"
+    )
     ax.set_yticks(range(len(attack_df_sorted)))
     ax.set_yticklabels(attack_df_sorted["system_id"].values, fontsize=9)
     ax.set_xlabel("Accuracy", fontsize=12)
@@ -181,8 +184,9 @@ def generate_attack_type_metrics(df, output_path):
     ax.set_xlim(0, 1.05)
     ax.axvline(x=0.5, color="black", linestyle="--", linewidth=0.8, alpha=0.5)
     for bar, acc in zip(bars, attack_df_sorted["accuracy"].values):
-        ax.text(bar.get_width() + 0.01, bar.get_y() + bar.get_height() / 2,
-                f"{acc:.1%}", va="center", fontsize=8)
+        ax.text(
+            bar.get_width() + 0.01, bar.get_y() + bar.get_height() / 2, f"{acc:.1%}", va="center", fontsize=8
+        )
     ax.grid(True, alpha=0.3, axis="x")
     plt.tight_layout()
     fig.savefig(output_path.parent / "attack_type_accuracy.png", dpi=150, bbox_inches="tight")
@@ -193,15 +197,24 @@ def generate_attack_type_metrics(df, output_path):
 
 def main():
     parser = argparse.ArgumentParser(description="Compute evaluation metrics")
-    parser.add_argument("--predictions", type=str,
-                        default=str(Path(__file__).parent / "results" / "asvspoof_predictions.csv"),
-                        help="Path to predictions CSV")
-    parser.add_argument("--output-dir", type=str,
-                        default=str(Path(__file__).parent / "figures"),
-                        help="Output directory for figures")
-    parser.add_argument("--results-dir", type=str,
-                        default=str(Path(__file__).parent / "results"),
-                        help="Results directory for JSON output")
+    parser.add_argument(
+        "--predictions",
+        type=str,
+        default=str(Path(__file__).parent / "results" / "asvspoof_predictions.csv"),
+        help="Path to predictions CSV",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=str,
+        default=str(Path(__file__).parent / "figures"),
+        help="Output directory for figures",
+    )
+    parser.add_argument(
+        "--results-dir",
+        type=str,
+        default=str(Path(__file__).parent / "results"),
+        help="Results directory for JSON output",
+    )
     args = parser.parse_args()
 
     pred_path = Path(args.predictions)
@@ -267,14 +280,14 @@ def main():
     print(f"Incorrect predictions:    {errors:>6}")
     print(f"\n{'Metric':<20} {'Score':<15} {'Comparison (FoR Test)':<20}")
     print("-" * 55)
-    print(f"{'Accuracy':<20} {accuracy*100:>7.2f}%{'':8} {'99.89%':>10}")
-    print(f"{'Precision':<20} {precision:.4f} ({precision*100:.2f}%){'':4} {'99.83%':>10}")
-    print(f"{'Recall':<20} {recall:.4f} ({recall*100:.2f}%){'':4} {'99.96%':>10}")
-    print(f"{'F1 Score':<20} {f1:.4f} ({f1*100:.2f}%){'':4} {'99.89%':>10}")
+    print(f"{'Accuracy':<20} {accuracy * 100:>7.2f}%{'':8} {'99.89%':>10}")
+    print(f"{'Precision':<20} {precision:.4f} ({precision * 100:.2f}%){'':4} {'99.83%':>10}")
+    print(f"{'Recall':<20} {recall:.4f} ({recall * 100:.2f}%){'':4} {'99.96%':>10}")
+    print(f"{'F1 Score':<20} {f1:.4f} ({f1 * 100:.2f}%){'':4} {'99.89%':>10}")
     print(f"{'ROC-AUC':<20} {auc_score:.4f}{'':12} {'0.9999':>10}")
-    print(f"{'EER':<20} {eer*100:.2f}%{'':12} {'0.11%':>10}")
-    print(f"{'FAR (thresh=0.5)':<20} {far*100:.2f}%")
-    print(f"{'FRR (thresh=0.5)':<20} {frr*100:.2f}%")
+    print(f"{'EER':<20} {eer * 100:.2f}%{'':12} {'0.11%':>10}")
+    print(f"{'FAR (thresh=0.5)':<20} {far * 100:.2f}%")
+    print(f"{'FRR (thresh=0.5)':<20} {frr * 100:.2f}%")
 
     metrics_path = res_dir / "asvspoof_metrics.json"
     with open(metrics_path, "w") as f:
@@ -286,12 +299,10 @@ def main():
     generate_roc_curve(y_true, y_prob, fig_dir / "roc_curve.png", auc_score)
     generate_pr_curve(y_true, y_prob, fig_dir / "pr_curve.png")
     generate_score_distribution(df, fig_dir / "score_distribution.png")
-    attack_df = generate_attack_type_metrics(df, res_dir / "attack_type_metrics.csv")
+    generate_attack_type_metrics(df, res_dir / "attack_type_metrics.csv")
 
     class_report = classification_report(
-        y_true, y_pred,
-        target_names=["Bonafide (Real)", "Spoof (Fake)"],
-        output_dict=True, zero_division=0
+        y_true, y_pred, target_names=["Bonafide (Real)", "Spoof (Fake)"], output_dict=True, zero_division=0
     )
     report_path = res_dir / "classification_report.csv"
     pd.DataFrame(class_report).transpose().to_csv(report_path)
