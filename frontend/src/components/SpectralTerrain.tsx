@@ -213,6 +213,7 @@ export default function SpectralTerrain({
       fillMat.dispose();
       lineMat.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     }
     return cleanup;

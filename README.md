@@ -4,7 +4,7 @@
 
 # AudioShield
 
-**Is that voice real? Upload or record a clip and get a straight answer in about a second.**
+**Is that voice real? Upload or record a clip and get a straight answer in about a second on a CPU.**
 
 [![CI](https://github.com/gautamhardik/Audio-Shield-Ai/actions/workflows/ci.yml/badge.svg)](https://github.com/gautamhardik/Audio-Shield-Ai/actions/workflows/ci.yml)
 [![Live demo](https://img.shields.io/badge/demo-Hugging%20Face%20Space-F2B33D)](https://huggingface.co/spaces/Hardik-25/audioshield)
@@ -40,12 +40,12 @@ Click the preview for the full video (MP4, 14 MB). It was made with [Remotion](h
 
 | | |
 |---|---|
-| **Three ways in** | Drag in a file (WAV, MP3, FLAC, OGG), record from the microphone, or try one of 32 labelled clips from two public datasets |
+| **Three ways in** | Drag in a file (WAV, MP3, FLAC, OGG, AIFF), record from the microphone, or try labelled demo clips from two public datasets (8 shown of the 32 bundled) |
 | **A readable verdict** | A gauge centred on the decision threshold, the raw fake probability, and the threshold itself. Nothing is hidden behind a single percentage |
 | **Where it reacted** | Scores for up to eight 2-second windows, shown on the waveform with click-to-seek playback |
 | **The clip in 3D** | A three.js spectrogram of your audio (pitch, energy and time), computed in the browser |
 | **Plain signal facts** | Length, sample rate, peak and RMS level, active audio and clipping, plus a warning when the level is outside what the model was trained on |
-| **Private by design** | Audio is decoded in memory and never written to disk or kept after the response |
+| **Nothing kept** | Audio is analysed and then discarded. Small uploads never touch the disk; uploads over 1 MB are buffered in a temporary file by the web framework for the length of the request |
 
 <table>
 <tr>
@@ -84,13 +84,14 @@ These figures come from the result files in [`combined_dataset_evaluation/`](com
 | Test set | Clips | Accuracy | Precision | Recall (fakes caught) | ROC AUC | EER | Source |
 |---|---:|---:|---:|---:|---:|---:|---|
 | Fake-or-Real, test split | 4,634 | **99.68%** | 99.96% | 99.41% | 0.99999 | 0.27% | [`results_for/for_metrics.json`](combined_dataset_evaluation/results_for/for_metrics.json) |
-| ASVspoof 2019 LA, evaluation split (cross-dataset) | 2,000 | **61.50%** | 98.82% | 57.03% | 0.865 | 19.92% | [`results/asvspoof_metrics.json`](combined_dataset_evaluation/results/asvspoof_metrics.json) |
+| ASVspoof 2019 LA, evaluation split (cross-dataset; 236 genuine, 1,764 synthetic) | 2,000 | **61.50%** | 98.82% | 57.03% | 0.865 | 19.92% | [`results/asvspoof_metrics.json`](combined_dataset_evaluation/results/asvspoof_metrics.json) |
 
 How to read them:
 
 - **In-distribution, the model is very strong; across datasets, it is not.** On ASVspoof's attacks it misses about 43% of fakes. When it does say "fake" it is almost always right (98.8% precision). Some attack systems (A17–A19) are missed most of the time; see [`results/error_summary.json`](combined_dataset_evaluation/results/error_summary.json).
 - **The threshold (0.0349) was set at the equal-error point of a test split**, not on separate validation data, so the in-distribution numbers are somewhat optimistic.
 - **Earlier versions of this README reported 99.11% accuracy** on a 75,871-clip combined test set, with a training set that included ASVspoof. No result file in the repository backs that number. [`models/final_metrics.json`](models/final_metrics.json) records 95.13% accuracy (EER 0.91%) for an unnamed run. The repository's own cross-dataset run of the deployed checkpoint (61.5% on ASVspoof) does not fit a model trained on ASVspoof. Until the training notebooks are published, treat the table above as the supported figures.
+- The ASVspoof sample is 88% synthetic, so its accuracy and precision are not directly comparable with the balanced Fake-or-Real figures. The per-clip prediction CSVs are not in the repository (they are large); rerun the scripts to regenerate them.
 - The evaluation scripts batch clips with zero padding. The app never pads, so its scores can differ slightly from the evaluation run for the same file.
 
 To rerun the evaluation, install the extras in [`combined_dataset_evaluation/requirements.txt`](combined_dataset_evaluation/requirements.txt) and follow [`combined_dataset_evaluation/README.md`](combined_dataset_evaluation/README.md). The ASVspoof evaluation split is a 4.4 GB download.
@@ -115,7 +116,7 @@ Open <http://localhost:7860>. The image builds the web app with Node, installs C
 
 ### From source
 
-You need Python 3.12+, Node 20+ and Git LFS. Without LFS, `deployment_model.pt` is a 130-byte pointer and the app will tell you so.
+You need Python 3.12+, Node 22+ and Git LFS. Without LFS, `deployment_model.pt` is a 130-byte pointer and the app will tell you so.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
