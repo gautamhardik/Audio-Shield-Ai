@@ -37,7 +37,7 @@ export function Wordmark({ ride = false, tone = "ink" }: { ride?: boolean; tone?
     <span className={`wordmark wordmark-${tone}${ride ? " wordmark-ride" : ""}`} role="img" aria-label="Vocto">
       {parts.map((p, i) => (
         <span key={i} className="wm-l" style={{ ["--i" as string]: i }} aria-hidden="true">
-          {p}
+          <span className="wm-in">{p}</span>
         </span>
       ))}
       {ride && (
@@ -50,10 +50,20 @@ export function Wordmark({ ride = false, tone = "ink" }: { ride?: boolean; tone?
   );
 }
 
-export default function Logo({ size = 32, withWord = true, tone = "ink" }: { size?: number; withWord?: boolean; tone?: Tone }) {
+export default function Logo({
+  size = 32,
+  withMark = true,
+  withWord = true,
+  tone = "ink",
+}: {
+  size?: number;
+  withMark?: boolean;
+  withWord?: boolean;
+  tone?: Tone;
+}) {
   return (
     <span className={`logo logo-${tone}`}>
-      <LogoMark size={size} tone={tone} />
+      {withMark && <LogoMark size={size} tone={tone} />}
       {withWord && <Wordmark tone={tone} />}
     </span>
   );
