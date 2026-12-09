@@ -1,7 +1,7 @@
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/hanken-grotesk";
 import "@fontsource-variable/jetbrains-mono";
-import "@fontsource/bagel-fat-one/400.css";
+import "@fontsource/bagel-fat-one/latin-400.css"; // only "vocto" uses it: skip the 120 other subsets
 import { MotionConfig } from "motion/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

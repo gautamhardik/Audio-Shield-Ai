@@ -1,20 +1,435 @@
 {
-  "fps": 30,
+  "fps": 60,
   "width": 1920,
   "height": 1080,
-  "total": 1380,
+  "total": 93.4,
+  "bpm": 84,
+  "note": "All times are in seconds. Times inside a clip (captions, masks, glows) count from that clip's start.",
   "scenes": {
-    "hook": { "from": 0, "duration": 150 },
-    "problem": { "from": 150, "duration": 150 },
-    "reveal": { "from": 300, "duration": 120 },
-    "home": { "from": 420, "duration": 165 },
-    "fake": { "from": 585, "duration": 300 },
-    "genuine": { "from": 885, "duration": 180 },
-    "numbers": { "from": 1065, "duration": 150 },
-    "outro": { "from": 1215, "duration": 165 }
+    "intro": {
+      "from": 0,
+      "duration": 4.6
+    },
+    "problem": {
+      "from": 4.6,
+      "duration": 4.4
+    },
+    "meet": {
+      "from": 9.0,
+      "duration": 1.9
+    },
+    "outro": {
+      "from": 85.9,
+      "duration": 7.5
+    }
   },
-  "wipes": [150, 420, 1065, 1215],
-  "reveal": { "barsAt": 18, "barStagger": 5, "wordAt": 45 },
-  "problemLines": [16, 46, 76],
-  "numbers": { "countFrom": 20, "countFrames": 36, "stagger": 12 }
+  "tracks": [
+    {
+      "id": "real",
+      "from": 10.6,
+      "to": 49.6,
+      "tint": "sage",
+      "clips": [
+        {
+          "src": "hero.mp4",
+          "from": 10.6,
+          "dur": 8.3,
+          "captions": [
+            {
+              "at": 0.5,
+              "dur": 7.6,
+              "chip": "Live demo",
+              "title": "Hear what’s real.",
+              "accent": "real.",
+              "tone": "real",
+              "sub": "Vocto tells you whether a voice clip is genuine or machine-made."
+            }
+          ]
+        },
+        {
+          "src": "browse.mp4",
+          "from": 18.9,
+          "dur": 6.3,
+          "captions": [
+            {
+              "at": 0.2,
+              "dur": 6.0,
+              "chip": "01 · A real voice",
+              "title": "Upload a clip from disk.",
+              "accent": "disk.",
+              "tone": "real",
+              "sub": "Drag and drop works too. WAV, MP3, FLAC, OGG or AIFF."
+            }
+          ]
+        },
+        {
+          "src": "dialog-real.mp4",
+          "from": 25.2,
+          "dur": 1.95,
+          "mask": {
+            "top": 0.105,
+            "left": [
+              [
+                0,
+                0.165
+              ]
+            ],
+            "path": [
+              [
+                0,
+                "samples › for › real"
+              ]
+            ]
+          },
+          "captions": [
+            {
+              "at": 0.1,
+              "dur": 3.0,
+              "chip": "01 · A real voice",
+              "title": "Taken from samples/for/real.",
+              "accent": "samples/for/real.",
+              "tone": "real",
+              "sub": "A plain WAV from the repo’s test folder. Nothing is preloaded."
+            }
+          ]
+        },
+        {
+          "src": "genuine.mp4",
+          "from": 27.15,
+          "dur": 22.0,
+          "glows": [
+            {
+              "at": 1.95,
+              "tone": "real"
+            }
+          ],
+          "captions": [
+            {
+              "at": 1.95,
+              "dur": 4.75,
+              "chip": "Verdict",
+              "title": "Likely genuine.",
+              "accent": "genuine.",
+              "tone": "real",
+              "sub": "Fake probability 1.29%, under the 3.49% decision line."
+            },
+            {
+              "at": 6.7,
+              "dur": 6.5,
+              "chip": "3D spectrogram",
+              "title": "Your clip, drawn in 3D.",
+              "accent": "3D.",
+              "tone": "sky",
+              "sub": "Click the field and it ripples."
+            },
+            {
+              "at": 13.2,
+              "dur": 6.5,
+              "chip": "Listen",
+              "title": "Green windows lean genuine.",
+              "accent": "Green",
+              "tone": "real",
+              "sub": "Play the clip and watch each 2-second window’s score."
+            },
+            {
+              "at": 19.7,
+              "dur": 2.3,
+              "chip": "Details",
+              "title": "Length, level, model time.",
+              "accent": "",
+              "tone": "sky"
+            }
+          ],
+          "xfade": 0.45
+        }
+      ]
+    },
+    {
+      "id": "fake",
+      "from": 49.2,
+      "to": 72.0,
+      "tint": "peach",
+      "clips": [
+        {
+          "src": "browse-2.mp4",
+          "from": 49.2,
+          "dur": 1.383,
+          "captions": [
+            {
+              "at": 0.3,
+              "dur": 1.3,
+              "chip": "02 · A cloned voice",
+              "title": "Now a synthetic clip.",
+              "accent": "synthetic",
+              "tone": "fake"
+            }
+          ]
+        },
+        {
+          "src": "dialog-fake.mp4",
+          "from": 50.583,
+          "dur": 5.3,
+          "mask": {
+            "top": 0.115,
+            "left": [
+              [
+                0,
+                0.09
+              ],
+              [
+                0.35,
+                0.045
+              ]
+            ],
+            "path": [
+              [
+                0,
+                "samples › for › real"
+              ],
+              [
+                1.1,
+                "samples › for"
+              ],
+              [
+                3.0,
+                "samples › for › fake"
+              ]
+            ]
+          },
+          "captions": [
+            {
+              "at": 0.1,
+              "dur": 6.6,
+              "chip": "02 · A cloned voice",
+              "title": "Taken from samples/for/fake.",
+              "accent": "samples/for/fake.",
+              "tone": "fake",
+              "sub": "The same test folder, its machine-made half."
+            }
+          ]
+        },
+        {
+          "src": "synthetic.mp4",
+          "from": 55.883,
+          "dur": 15.8,
+          "glows": [
+            {
+              "at": 1.55,
+              "tone": "fake"
+            }
+          ],
+          "captions": [
+            {
+              "at": 1.55,
+              "dur": 3.15,
+              "chip": "Verdict",
+              "title": "Flagged: likely synthetic.",
+              "accent": "synthetic.",
+              "tone": "fake",
+              "sub": "Fake probability 57.41%, far over the 3.49% decision line."
+            },
+            {
+              "at": 4.7,
+              "dur": 3.1,
+              "chip": "3D spectrogram",
+              "title": "Same field, a new voice.",
+              "accent": "",
+              "tone": "sky"
+            },
+            {
+              "at": 7.8,
+              "dur": 8.2,
+              "chip": "Listen",
+              "title": "Orange windows lean synthetic.",
+              "accent": "Orange",
+              "tone": "fake",
+              "sub": "Both windows of this clip score 95% and 99% synthetic."
+            }
+          ],
+          "xfade": 0.45
+        }
+      ]
+    },
+    {
+      "id": "hood",
+      "from": 71.8,
+      "to": 86.1,
+      "tint": "lilac",
+      "clips": [
+        {
+          "src": "how.mp4",
+          "from": 71.8,
+          "dur": 8.0,
+          "captions": [
+            {
+              "at": 0.3,
+              "dur": 7.6,
+              "chip": "03 · Under the hood",
+              "title": "WavLM listens. A BiLSTM weighs.",
+              "accent": "WavLM",
+              "tone": "lilac",
+              "sub": "A fine-tuned speech model with an attention head on top."
+            }
+          ]
+        },
+        {
+          "src": "accuracy.mp4",
+          "from": 79.8,
+          "dur": 6.0,
+          "captions": [
+            {
+              "at": 0.2,
+              "dur": 5.9,
+              "chip": "Accuracy",
+              "title": "Honest numbers, both of them.",
+              "accent": "Honest",
+              "tone": "lilac",
+              "sub": "99.7% on its training source. 61.5% on fakes it has never met."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "wipes": [
+    {
+      "at": 48.75,
+      "tone": "fake"
+    },
+    {
+      "at": 71.35,
+      "tone": "lilac"
+    },
+    {
+      "at": 85.45,
+      "tone": "paper"
+    }
+  ],
+  "voices": [
+    {
+      "file": "play-real.wav",
+      "at": 27.15
+    },
+    {
+      "file": "play-fake.wav",
+      "at": 55.883
+    }
+  ],
+  "sfx": [
+    {
+      "t": 0.2,
+      "type": "swell"
+    },
+    {
+      "t": 0.7,
+      "type": "pop",
+      "n": 0
+    },
+    {
+      "t": 0.9,
+      "type": "pop",
+      "n": 1
+    },
+    {
+      "t": 1.1,
+      "type": "pop",
+      "n": 2
+    },
+    {
+      "t": 1.3,
+      "type": "pop",
+      "n": 3
+    },
+    {
+      "t": 1.5,
+      "type": "pop",
+      "n": 4
+    },
+    {
+      "t": 2.4,
+      "type": "type"
+    },
+    {
+      "t": 4.15,
+      "type": "air",
+      "len": 0.5
+    },
+    {
+      "t": 4.6,
+      "type": "thump",
+      "g": 0.35
+    },
+    {
+      "t": 7.5,
+      "type": "warble"
+    },
+    {
+      "t": 8.2,
+      "type": "air",
+      "len": 0.8
+    },
+    {
+      "t": 9.0,
+      "type": "thump",
+      "g": 0.55
+    },
+    {
+      "t": 10.0,
+      "type": "air",
+      "len": 0.7
+    },
+    {
+      "t": 10.7,
+      "type": "settle"
+    },
+    {
+      "t": 48.75,
+      "type": "whoosh"
+    },
+    {
+      "t": 71.35,
+      "type": "whoosh"
+    },
+    {
+      "t": 85.45,
+      "type": "whoosh"
+    },
+    {
+      "t": 29.1,
+      "type": "verdictReal"
+    },
+    {
+      "t": 57.433,
+      "type": "verdictFake"
+    },
+    {
+      "t": 86.4,
+      "type": "pop",
+      "n": 0
+    },
+    {
+      "t": 86.6,
+      "type": "pop",
+      "n": 1
+    },
+    {
+      "t": 86.8,
+      "type": "pop",
+      "n": 2
+    },
+    {
+      "t": 87.0,
+      "type": "pop",
+      "n": 3
+    },
+    {
+      "t": 87.2,
+      "type": "pop",
+      "n": 4
+    },
+    {
+      "t": 88.0,
+      "type": "swell"
+    }
+  ]
 }

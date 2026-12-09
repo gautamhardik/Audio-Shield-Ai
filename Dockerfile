@@ -23,7 +23,7 @@ RUN pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu \
  && pip install -r requirements.txt
 
 COPY --chown=app:app app.py ./
-COPY --chown=app:app audioshield/ audioshield/
+COPY --chown=app:app vocto/ vocto/
 COPY --chown=app:app samples/ samples/
 COPY --chown=app:app deployment_model.pt ./
 COPY --from=web --chown=app:app /static/ static/

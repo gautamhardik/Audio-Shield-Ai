@@ -4,9 +4,9 @@ import { useRef } from "react";
 import CountUp from "./CountUp";
 import type { Health } from "../lib/api";
 import Logo, { Wordmark } from "./Logo";
-import SpectralTerrain from "./SpectralTerrain";
+import SpectralTerrain from "./LazyTerrain";
 
-export const REPO_URL = "https://github.com/gautamhardik/Audio-Shield-Ai";
+export const REPO_URL = "https://github.com/gautamhardik/Vocto";
 
 const rise = {
   initial: { opacity: 0, y: 22 },

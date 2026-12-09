@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 
 // The FastAPI app serves the built files from ../static.
 // In development, API and sample requests are proxied to a local backend.
-const backend = process.env.AUDIOSHIELD_BACKEND ?? "http://127.0.0.1:7862";
+const backend = process.env.VOCTO_BACKEND ?? process.env.AUDIOSHIELD_BACKEND ?? "http://127.0.0.1:7862";
 
 export default defineConfig({
   plugins: [react()],
