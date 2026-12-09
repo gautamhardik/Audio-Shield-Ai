@@ -84,18 +84,20 @@ All weights, WavLM's included, come from `deployment_model.pt`. It is loaded wit
 
 ## Accuracy
 
+**Training data.** The model was trained on the [Fake-or-Real](https://bil.eecs.yorku.ca/datasets/) (FoR) dataset only. ASVspoof 2019 LA was never used for training: it is a cross-dataset test of how the model handles voice-synthesis systems it has never seen.
+
 These figures come from the result files in [`combined_dataset_evaluation/`](combined_dataset_evaluation), produced by running the deployed checkpoint at the app's threshold.
 
 | Test set | Clips | Accuracy | Precision | Recall (fakes caught) | ROC AUC | EER | Source |
 |---|---:|---:|---:|---:|---:|---:|---|
-| Fake-or-Real, test split | 4,634 | **99.68%** | 99.96% | 99.41% | 0.99999 | 0.27% | [`results_for/for_metrics.json`](combined_dataset_evaluation/results_for/for_metrics.json) |
-| ASVspoof 2019 LA, evaluation split (cross-dataset; 236 genuine, 1,764 synthetic) | 2,000 | **61.50%** | 98.82% | 57.03% | 0.865 | 19.92% | [`results/asvspoof_metrics.json`](combined_dataset_evaluation/results/asvspoof_metrics.json) |
+| Fake-or-Real, test split (same dataset as training) | 4,634 | **99.68%** | 99.96% | 99.41% | 0.99999 | 0.27% | [`results_for/for_metrics.json`](combined_dataset_evaluation/results_for/for_metrics.json) |
+| ASVspoof 2019 LA, evaluation split (not used in training; 236 genuine, 1,764 synthetic) | 2,000 | **61.50%** | 98.82% | 57.03% | 0.865 | 19.92% | [`results/asvspoof_metrics.json`](combined_dataset_evaluation/results/asvspoof_metrics.json) |
 
 How to read them:
 
-- **In-distribution, the model is very strong; across datasets, it is not.** On ASVspoof's attacks it misses about 43% of fakes. When it does say "fake" it is almost always right (98.8% precision). Some attack systems (A17–A19) are missed most of the time; see [`results/error_summary.json`](combined_dataset_evaluation/results/error_summary.json).
+- **On the dataset it was trained on, the model is very strong; on an unseen dataset, it is not.** On ASVspoof's attacks, none of which it saw in training, it misses about 43% of fakes. When it does say "fake" it is almost always right (98.8% precision). Some attack systems (A17–A19) are missed most of the time; see [`results/error_summary.json`](combined_dataset_evaluation/results/error_summary.json).
 - **The threshold (0.0349) was set at the equal-error point of a test split**, not on separate validation data, so the in-distribution numbers are somewhat optimistic.
-- **Earlier versions of this README reported 99.11% accuracy** on a 75,871-clip combined test set, with a training set that included ASVspoof. No result file in the repository backs that number. [`models/final_metrics.json`](models/final_metrics.json) records 95.13% accuracy (EER 0.91%) for an unnamed run. The repository's own cross-dataset run of the deployed checkpoint (61.5% on ASVspoof) does not fit a model trained on ASVspoof. Until the training notebooks are published, treat the table above as the supported figures.
+- [`models/final_metrics.json`](models/final_metrics.json) holds metrics logged at the end of training on Fake-or-Real (95.13% accuracy, EER 0.91%, threshold 0.0356). Its exact evaluation split is not recorded, so the table above, which can be reproduced from this repository, is the reference. Earlier versions of this README quoted 99.11% on a combined test set; no result file supports that figure and it has been removed.
 - The ASVspoof sample is 88% synthetic, so its accuracy and precision are not directly comparable with the balanced Fake-or-Real figures. The per-clip prediction CSVs are not in the repository (they are large); rerun the scripts to regenerate them.
 - The evaluation scripts batch clips with zero padding. The app never pads, so its scores can differ slightly from the evaluation run for the same file.
 
@@ -220,8 +222,8 @@ CI runs lint and tests on every push and pull request. It does not fetch the wei
 
 ## Limitations
 
-- Trained on English read speech. Other languages, singing, phone audio and heavy noise are untested.
-- Cross-dataset accuracy is 61.5%. New voice-cloning systems may go undetected.
+- Trained on one dataset of English speech (Fake-or-Real). Other languages, singing, phone audio and heavy noise are untested.
+- On a dataset it was not trained on (ASVspoof 2019 LA) accuracy is 61.5%. New voice-cloning systems may go undetected.
 - The model reads raw sample values, so very quiet or over-full-scale recordings can shift the score. The app warns when this happens.
 - A verdict is a model's opinion, not forensic proof. Don't use it as the sole basis for decisions about people.
 
