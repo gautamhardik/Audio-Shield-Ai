@@ -1,12 +1,12 @@
 {
-  "name": "audioshield-launch",
+  "name": "vocto-launch",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "studio": "remotion studio",
     "audio": "bash scripts/build-audio.sh",
-    "render": "remotion render src/index.ts Launch out/audioshield-launch.mp4"
+    "render": "remotion render src/index.ts Launch out/vocto-launch.mp4 --crf=18"
   },
   "dependencies": {
     "@remotion/cli": "4.0.549",

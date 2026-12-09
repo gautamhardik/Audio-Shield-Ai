@@ -1,74 +1,159 @@
 import React from "react";
-import { AbsoluteFill, Easing, interpolate, OffthreadVideo, random, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { theme } from "./theme";
+import { AbsoluteFill, Easing, Freeze, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { theme, toneColor, type Tone } from "./theme";
 
 const { colors, fonts } = theme;
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+export const easeOut = Easing.bezier(0.22, 1, 0.36, 1);
+export const easeInOut = Easing.bezier(0.65, 0, 0.35, 1);
 
-/** Dotted paper backdrop, as on the website. */
-export const Paper: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-  <AbsoluteFill
-    style={{
-      backgroundColor: colors.paper,
-      backgroundImage: "radial-gradient(rgba(21,25,29,0.08) 1.6px, transparent 1.6px)",
-      backgroundSize: "34px 34px",
-    }}
-  >
-    {children}
-  </AbsoluteFill>
-);
-
-export const Dark: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-  <AbsoluteFill style={{ backgroundColor: colors.dark }}>{children}</AbsoluteFill>
-);
-
-/** Words that rise in one after another; listed words take the accent colour. */
-export const Words: React.FC<{
-  text: string;
-  at?: number;
-  stagger?: number;
-  size: number;
-  color: string;
-  accent?: string[];
-  accentColor?: string;
-  weight?: number;
-  align?: "left" | "center";
-  lineHeight?: number;
-  maxWidth?: number;
-}> = ({ text, at = 0, stagger = 3, size, color, accent = [], accentColor, weight = 750, align = "left", lineHeight = 1, maxWidth }) => {
-  const frame = useCurrentFrame();
+/** Current time in seconds inside the enclosing Sequence. */
+export const useTime = () => {
+  const f = useCurrentFrame();
   const { fps } = useVideoConfig();
-  return (
+  return f / fps;
+};
+/** 0→1 over [a, a+d] with an easing (ease-out by default). */
+export const ramp = (t: number, a: number, d: number, easing = easeOut) => interpolate(t, [a, a + d], [0, 1], { ...clamp, easing });
+
+/* ------------------------------------------------------------------ backdrop */
+const TINTS: Record<string, string[]> = {
+  sage: [colors.realTint, colors.skyTint, colors.sageWash],
+  peach: [colors.fakeTint, colors.sand, colors.peachWash],
+  lilac: [colors.lilacTint, colors.skyTint, colors.lilacWash],
+};
+
+/** Paper with a faint dot grid and three soft colour blobs drifting very slowly. */
+export const Backdrop: React.FC<{ tint?: string; children?: React.ReactNode }> = ({ tint = "sage", children }) => {
+  const t = useTime();
+  const [a, b, c] = TINTS[tint] ?? TINTS.sage;
+  const blob = (color: string, x: number, y: number, r: number, k: number) => (
     <div
       style={{
-        fontFamily: fonts.display,
-        fontWeight: weight,
-        fontSize: size,
-        letterSpacing: "-0.045em",
-        lineHeight,
-        color,
-        textAlign: align,
-        maxWidth,
-        display: "flex",
-        flexWrap: "wrap",
-        justifyContent: align === "center" ? "center" : "flex-start",
-        columnGap: size * 0.24,
+        position: "absolute",
+        left: x + Math.sin(t / 5 + k) * 50,
+        top: y + Math.cos(t / 6 + k) * 34,
+        width: r,
+        height: r,
+        borderRadius: "50%",
+        background: color,
+        filter: "blur(100px)",
+        opacity: 0.9,
       }}
-    >
-      {text.split(" ").map((w, i) => {
-        const s = spring({ frame: frame - at - i * stagger, fps, config: { damping: 16, mass: 0.7 } });
-        const clean = w.replace(/[.,?!]/g, "");
+    />
+  );
+  return (
+    <AbsoluteFill style={{ backgroundColor: colors.paper, overflow: "hidden" }}>
+      {blob(a, -200, -160, 780, 0)}
+      {blob(b, 1250, 560, 820, 2)}
+      {blob(c, 700, -300, 640, 4)}
+      <AbsoluteFill style={{ backgroundImage: "radial-gradient(rgba(21,25,29,0.08) 1.4px, transparent 1.4px)", backgroundSize: "28px 28px" }} />
+      {children}
+    </AbsoluteFill>
+  );
+};
+
+/* ---------------------------------------------------------------- twin wave */
+const wavePath = (w: number, h: number, phase: number, flip: number, cycles: number) => {
+  let d = "";
+  for (let i = 0; i <= 140; i++) {
+    const x = (i / 140) * w;
+    const y = h / 2 + flip * Math.sin((i / 140) * Math.PI * 2 * cycles + phase) * (h / 2 - 6);
+    d += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return d;
+};
+
+/** The logo's twin waves: a solid green wave and a dotted orange one, drawn on left to right. */
+export const TwinWave: React.FC<{ width: number; height: number; draw: number; phase?: number; stroke?: number; cycles?: number }> = ({
+  width,
+  height,
+  draw,
+  phase = 0,
+  stroke = 5,
+  cycles = 2.5,
+}) => {
+  const id = React.useId().replace(/:/g, "");
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ overflow: "visible" }}>
+      <defs>
+        <clipPath id={id}>
+          <rect x={-20} y={-40} width={(width + 40) * draw} height={height + 80} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${id})`}>
+        <path d={wavePath(width, height, phase, 1, cycles)} stroke={colors.real} strokeWidth={stroke} fill="none" strokeLinecap="round" />
+        <path
+          d={wavePath(width, height, phase, -1, cycles)}
+          stroke={colors.fake}
+          strokeWidth={stroke * 0.8}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`0.5 ${stroke * 3.2}`}
+        />
+      </g>
+    </svg>
+  );
+};
+
+/* ----------------------------------------------------------------- wordmark */
+const MeterO: React.FC<{ size: number; kind: "real" | "fake"; t: number; grow?: number; growColor?: string }> = ({ size, kind, t, grow = 0, growColor }) => {
+  const c = kind === "real" ? colors.real : colors.fake;
+  const h = [8, 18, 11].map((v, i) => v * (0.78 + 0.28 * Math.sin(t * 7 + i * 1.7)));
+  const s = size * 0.66;
+  return (
+    <span style={{ position: "relative", display: "inline-block", width: s, height: s, margin: `0 ${size * 0.015}px ${size * 0.03}px` }}>
+      <svg width={s} height={s} viewBox="0 0 40 40" style={{ overflow: "visible", display: "block" }}>
+        <circle cx="20" cy="20" r="15.5" fill="none" stroke={c} strokeWidth={7.5} strokeDasharray={kind === "fake" ? "0.6 8.6" : undefined} strokeLinecap="round" />
+        {h.map((hh, i) => (
+          <rect key={i} x={12.5 + i * 5.7} y={20 - hh / 2} width={3.6} height={hh} rx={1.8} fill={c} />
+        ))}
+      </svg>
+      {grow > 0 && (
+        <span style={{ position: "absolute", left: s / 2 - grow, top: s / 2 - grow, width: grow * 2, height: grow * 2, borderRadius: "50%", background: growColor }} />
+      )}
+    </span>
+  );
+};
+
+/**
+ * "vocto" in Bagel Fat One with sound-meter o's. Letters pop in from `enterAt` seconds
+ * (one every `stagger` s) and, after `rideAt`, bob gently like a passing voice.
+ * `grow` expands a disc from the dotted o (used to open into the next scene).
+ */
+export const Wordmark: React.FC<{ size: number; enterAt?: number; stagger?: number; rideAt?: number; color?: string; grow?: number; growColor?: string }> = ({
+  size,
+  enterAt = 0,
+  stagger = 0.2,
+  rideAt = 1e9,
+  color = colors.ink,
+  grow = 0,
+  growColor = colors.ink,
+}) => {
+  const t = useTime();
+  const parts: React.ReactNode[] = [
+    "v",
+    <MeterO key="o1" size={size} kind="real" t={t} />,
+    "c",
+    "t",
+    <MeterO key="o2" size={size} kind="fake" t={t + 0.3} grow={grow} growColor={growColor} />,
+  ];
+  return (
+    <div style={{ display: "inline-flex", alignItems: "flex-end", fontFamily: fonts.wordmark, fontSize: size, lineHeight: 1, color }}>
+      {parts.map((p, i) => {
+        const k = t - enterAt - i * stagger;
+        const s = interpolate(k, [0, 0.45], [0, 1], { ...clamp, easing: Easing.bezier(0.34, 1.45, 0.64, 1) });
+        const ride = t > rideAt ? Math.sin((t - rideAt) * 3.2 - i * 0.7) * size * 0.045 * Math.min(1, (t - rideAt) / 0.6) : 0;
         return (
-          <span key={i} style={{ display: "inline-block", overflow: "hidden", paddingBottom: size * 0.12, marginBottom: -size * 0.12 }}>
-            <span
-              style={{
-                display: "inline-block",
-                transform: `translateY(${(1 - s) * 105}%)`,
-                color: accent.includes(clean) ? accentColor : color,
-              }}
-            >
-              {w}
-            </span>
+          <span
+            key={i}
+            style={{
+              display: "inline-block",
+              transform: `translateY(${(1 - s) * size * 0.35 + ride}px) scale(${0.5 + 0.5 * s})`,
+              opacity: Math.min(1, Math.max(0, k / 0.18)),
+            }}
+          >
+            {p}
           </span>
         );
       })}
@@ -76,226 +161,260 @@ export const Words: React.FC<{
   );
 };
 
-export const Chip: React.FC<{ children: React.ReactNode; bg: string; color?: string; at?: number }> = ({ children, bg, color = colors.ink, at = 0 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const s = spring({ frame: frame - at, fps, config: { damping: 14 } });
+/* -------------------------------------------------------------------- chips */
+export const Chip: React.FC<{ children: React.ReactNode; tone: Tone; size?: number }> = ({ children, tone, size = 22 }) => {
+  const t = toneColor(tone);
   return (
-    <div
+    <span
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 10,
-        fontFamily: fonts.mono,
-        fontSize: 24,
-        fontWeight: 600,
-        letterSpacing: "0.08em",
-        textTransform: "uppercase",
-        padding: "10px 20px",
+        padding: `${size * 0.38}px ${size * 0.8}px`,
         borderRadius: 999,
-        background: bg,
-        color,
-        transform: `scale(${0.6 + 0.4 * s})`,
-        opacity: s,
-        transformOrigin: "left center",
+        background: t.bg,
+        color: tone === "paper" ? colors.ink : t.fg,
+        fontFamily: fonts.mono,
+        fontWeight: 600,
+        fontSize: size,
+        letterSpacing: "0.04em",
+        textTransform: "uppercase",
+        whiteSpace: "nowrap",
       }}
     >
       {children}
+    </span>
+  );
+};
+
+/** Title whose words rise in softly one after another; `accent` words take the accent colour. */
+export const RiseTitle: React.FC<{ text: string; accent?: string; color?: string; size: number; at?: number; weight?: number; accentColor?: string }> = ({
+  text,
+  accent = "",
+  color = colors.ink,
+  size,
+  at = 0,
+  weight = 720,
+  accentColor = colors.real,
+}) => {
+  const t = useTime();
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9/]/g, "");
+  const hot = new Set(accent.split(" ").map(norm).filter(Boolean));
+  return (
+    <div style={{ fontFamily: fonts.display, fontWeight: weight, fontSize: size, lineHeight: 1.06, letterSpacing: "-0.03em", color, whiteSpace: "nowrap" }}>
+      {text.split(" ").map((w, i) => {
+        const s = ramp(t, at + i * 0.06, 0.55);
+        return (
+          <span key={i} style={{ display: "inline-block", overflow: "hidden", verticalAlign: "bottom", paddingBottom: size * 0.1, marginRight: size * 0.24 }}>
+            <span style={{ display: "inline-block", transform: `translateY(${(1 - s) * 105}%)`, color: hot.has(norm(w)) ? accentColor : undefined }}>{w}</span>
+          </span>
+        );
+      })}
     </div>
   );
 };
 
-/** The shield-and-meter mark. `grow` (0..1 per bar) animates the bars. */
-export const LogoMark: React.FC<{ size: number; grow?: number[]; tone?: "ink" | "paper" }> = ({ size, grow = [1, 1, 1, 1, 1], tone = "ink" }) => {
-  const body = tone === "ink" ? colors.ink : colors.paper2;
-  const bar = tone === "ink" ? colors.paper : colors.ink;
-  const bars = [
-    { x: 8.6, y: 13, h: 5.4 },
-    { x: 12, y: 10.6, h: 10.2 },
-    { x: 15.4, y: 7.8, h: 15.8 },
-    { x: 18.8, y: 10.6, h: 10.2 },
-    { x: 22.2, y: 13, h: 5.4 },
-  ];
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32">
-      <path d="M16 2.2 27.4 6.4V15c0 7.1-4.8 12.4-11.4 14.8C9.4 27.4 4.6 22.1 4.6 15V6.4Z" fill={body} />
-      {bars.map((b, i) => {
-        const g = Math.max(0.0001, grow[i] ?? 1);
-        const h = b.h * g;
-        const cy = b.y + b.h / 2;
-        return <rect key={i} x={b.x} y={cy - h / 2} width={2.4} height={h} rx={1.2} fill={i === 2 ? colors.fake : bar} />;
-      })}
-    </svg>
-  );
-};
+/* ---------------------------------------------------------------- wave wipe */
+const WIPE: Record<Tone, string> = { real: colors.real, fake: colors.fake, lilac: colors.lilac, sky: colors.sky, paper: colors.paper2, ink: colors.ink };
 
 /**
- * Scene change: a row of level-meter bars shoots up to cover the frame,
- * then drops away. The centre bar carries the accent, like the logo.
+ * Transition, 0.9 s: a colour sheet with a slow sine edge sweeps in (0–0.38 s), covers the
+ * screen (0.38–0.52 s) while the scene changes underneath, then sweeps out.
  */
-export const MeterWipe: React.FC<{ at: number }> = ({ at }) => {
-  const frame = useCurrentFrame();
-  const { width, height } = useVideoConfig();
-  const n = 24;
-  const local = frame - at;
-  if (local < -14 || local > 16) return null;
-  const bw = width / n;
+export const WaveWipe: React.FC<{ at: number; tone: Tone }> = ({ at, tone }) => {
+  const t = useTime() - at;
+  if (t < 0 || t > 0.9) return null;
+  const W = 1920;
+  const H = 1080;
+  const lead = interpolate(t, [0, 0.38], [-300, W + 300], { ...clamp, easing: easeInOut });
+  const trail = interpolate(t, [0.52, 0.9], [-300, W + 300], { ...clamp, easing: easeInOut });
+  const edge = (x0: number, k: number) => {
+    const pts: string[] = [];
+    for (let i = 0; i <= 48; i++) {
+      const y = (i / 48) * H;
+      pts.push(`${(x0 + Math.sin((i / 48) * Math.PI * 2.4 + t * 6 + k) * 80).toFixed(1)} ${y.toFixed(1)}`);
+    }
+    return pts;
+  };
+  const d = `M${edge(lead, 0).join(" L")} L${edge(trail, 1.2).reverse().join(" L")} Z`;
   return (
-    <AbsoluteFill style={{ pointerEvents: "none" }}>
-      {Array.from({ length: n }, (_, i) => {
-        const d = Math.abs(i - (n - 1) / 2) / ((n - 1) / 2); // 0 centre .. 1 edges
-        const inStart = -14 + d * 6;
-        const outStart = 2 + d * 6;
-        const up = interpolate(local, [inStart, inStart + 8], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-        const down = interpolate(local, [outStart, outStart + 8], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
-        const h = up * (1 - down);
-        const fromTop = down > 0;
-        const c = i === n / 2 - 1 || i === n / 2 ? colors.fake : i % 2 ? colors.ink2 : colors.ink;
-        return (
-          <div
-            key={i}
-            style={{
-              position: "absolute",
-              left: i * bw - 0.5,
-              width: bw + 1,
-              height: height * h,
-              [fromTop ? "top" : "bottom"]: 0,
-              background: c,
-            }}
-          />
-        );
-      })}
+    <AbsoluteFill style={{ pointerEvents: "none", zIndex: 50 }}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+        <path d={d} fill={WIPE[tone]} />
+      </svg>
     </AbsoluteFill>
   );
 };
 
-/** A row of animated meter bars driven by seeded noise (for hooks and outros). */
-export const MeterRow: React.FC<{ n: number; width: number; height: number; color: string; accent?: string; energy?: number; seed?: string }> = ({
-  n,
-  width,
-  height,
-  color,
-  accent,
-  energy = 1,
-  seed = "m",
-}) => {
-  const frame = useCurrentFrame();
-  const gap = width / n;
-  return (
-    <div style={{ position: "relative", width, height, display: "flex", alignItems: "center" }}>
-      {Array.from({ length: n }, (_, i) => {
-        const base = 0.25 + 0.75 * Math.abs(Math.sin(i * 0.37 + random(`${seed}${i}`) * 3));
-        const wob = 0.55 + 0.45 * Math.sin(frame * (0.18 + random(`${seed}f${i}`) * 0.14) + i);
-        const h = Math.max(0.03, base * wob * energy);
-        const mid = Math.abs(i - n / 2) < 1.5;
-        return (
-          <div
-            key={i}
-            style={{
-              position: "absolute",
-              left: i * gap + gap * 0.22,
-              width: gap * 0.56,
-              height: height * h,
-              top: (height - height * h) / 2,
-              borderRadius: gap,
-              background: mid && accent ? accent : color,
-            }}
-          />
-        );
-      })}
-    </div>
-  );
-};
-
-/** Browser window around a screen recording, with optional zoom into a region. */
-export const Browser: React.FC<{
+/* ------------------------------------------------------------------ footage */
+export type CaptionSpec = { at: number; dur: number; chip: string; title: string; accent?: string; tone: Tone; sub?: string };
+export type MaskSpec = { top: number; left: [number, number][]; path: [number, string][] };
+export type ClipSpec = {
   src: string;
-  trimBefore: number;
-  playbackRate?: number;
-  width: number;
-  url?: string;
-  enterAt?: number;
-  focus?: { from: number; to: number; scale: number; x: number; y: number; hold?: number };
-}> = ({ src, trimBefore, playbackRate = 1, width, url = "hardik-25-audioshield.hf.space", enterAt = 0, focus }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const h = (width * 900) / 1440;
-  const bar = 54;
-  const s = spring({ frame: frame - enterAt, fps, config: { damping: 18, mass: 0.9 } });
-  let scale = 1;
-  let ox = 0.5;
-  let oy = 0.5;
-  if (focus) {
-    const hold = focus.hold ?? 50;
-    const zin = interpolate(frame, [focus.from, focus.to], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
-    const zout = interpolate(frame, [focus.to + hold, focus.to + hold + 22], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
-    const z = zin * (1 - zout);
-    scale = 1 + (focus.scale - 1) * z;
-    ox = focus.x;
-    oy = focus.y;
-  }
-  return (
-    <div
-      style={{
-        width,
-        borderRadius: 26,
-        overflow: "hidden",
-        background: colors.paper2,
-        border: `1.5px solid ${colors.line}`,
-        boxShadow: "0 50px 90px -40px rgba(21,25,29,0.55)",
-        transform: `translateY(${(1 - s) * 140}px) scale(${0.94 + 0.06 * s})`,
-        opacity: Math.min(1, s * 1.4),
-      }}
-    >
-      <div style={{ height: bar, display: "flex", alignItems: "center", gap: 10, padding: "0 22px", borderBottom: `1.5px solid ${colors.line}` }}>
-        {[colors.fake, colors.amber, colors.real].map((c) => (
-          <div key={c} style={{ width: 14, height: 14, borderRadius: 7, background: c, opacity: 0.85 }} />
-        ))}
-        <div
-          style={{
-            marginLeft: 18,
-            padding: "7px 18px",
-            borderRadius: 999,
-            background: colors.paper3,
-            fontFamily: fonts.mono,
-            fontSize: 18,
-            color: colors.muted,
-          }}
-        >
-          {url}
-        </div>
-      </div>
-      <div style={{ width, height: h, overflow: "hidden", position: "relative" }}>
-        <div style={{ width, height: h, transform: `scale(${scale})`, transformOrigin: `${ox * 100}% ${oy * 100}%` }}>
-          <OffthreadVideo src={staticFile(`clips/${src}`)} trimBefore={trimBefore} playbackRate={playbackRate} muted style={{ width, height: h }} />
-        </div>
-      </div>
-    </div>
-  );
+  from: number;
+  dur: number;
+  mask?: MaskSpec;
+  glows?: { at: number; tone: Tone }[];
+  xfade?: number;
+  captions: CaptionSpec[];
 };
+export type TrackSpec = { id: string; from: number; to: number; tint: string; clips: ClipSpec[] };
 
-export const Caption: React.FC<{ num: string; chipBg: string; title: string; accent?: string[]; accentColor?: string; sub?: string; dark?: boolean }> = ({
-  num,
-  chipBg,
-  title,
-  accent,
-  accentColor,
-  sub,
-  dark,
-}) => {
-  const frame = useCurrentFrame();
-  const subOpacity = interpolate(frame, [22, 36], [0, 1], clamp);
+// The clips are 1600x970 and shown at exactly that size: no rescaling, so text stays crisp.
+const CARD = { left: 160, top: 100, w: 1600, h: 970 };
+const XFADE = 0.3;
+
+const Caption: React.FC<{ c: CaptionSpec }> = ({ c }) => {
+  const t = useTime();
+  const inn = ramp(t, 0, 0.45);
+  const out = 1 - ramp(t, c.dur - 0.35, 0.35, easeInOut);
+  const tc = toneColor(c.tone);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
-      <Chip bg={chipBg} color={chipBg === colors.ink ? colors.paper : colors.ink} at={2}>
-        {num}
-      </Chip>
-      <Words text={title} at={6} size={84} color={dark ? colors.paper : colors.ink} accent={accent} accentColor={accentColor} lineHeight={0.98} maxWidth={560} />
-      {sub && (
-        <div style={{ fontFamily: fonts.body, fontSize: 30, lineHeight: 1.4, color: dark ? colors.darkText : colors.ink2, maxWidth: 520, opacity: subOpacity }}>
-          {sub}
+    <div style={{ position: "absolute", left: CARD.left, top: 20, width: CARD.w, height: 66, display: "flex", alignItems: "center", gap: 22, opacity: out }}>
+      <div style={{ opacity: inn, transform: `translateY(${(1 - inn) * 10}px)` }}>
+        <Chip tone={c.tone} size={18}>
+          {c.chip}
+        </Chip>
+      </div>
+      <RiseTitle text={c.title} accent={c.accent} size={46} at={0.08} accentColor={tc.fg} />
+      <div style={{ flex: 1 }} />
+      {c.sub && (
+        <div style={{ fontFamily: fonts.body, fontSize: 22, lineHeight: 1.3, color: colors.muted, maxWidth: 560, textAlign: "right", opacity: ramp(t, 0.3, 0.5) }}>
+          {c.sub}
         </div>
       )}
     </div>
+  );
+};
+
+const stepAt = <T,>(keys: [number, T][], t: number): T => {
+  let v = keys[0][1];
+  for (const [k, val] of keys) if (t >= k) v = val;
+  return v;
+};
+
+/** Covers the file dialog's address bar and side folder list, and shows only the repo path. */
+const DialogMask: React.FC<{ m: MaskSpec }> = ({ m }) => {
+  const t = useTime();
+  const topH = m.top * CARD.h;
+  const lk = m.left;
+  const leftW =
+    (lk.length > 1
+      ? interpolate(
+          t,
+          lk.map((k) => k[0]),
+          lk.map((k) => k[1]),
+          { ...clamp, easing: easeOut },
+        )
+      : lk[0][1]) * CARD.w;
+  const path = stepAt(m.path, t);
+  return (
+    <>
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          width: CARD.w,
+          height: topH,
+          background: "#1C1C1C",
+          borderBottom: "1px solid #2A2A2A",
+          display: "flex",
+          alignItems: "center",
+          padding: "0 28px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+            height: Math.min(56, topH * 0.62),
+            padding: "0 22px",
+            borderRadius: 12,
+            background: "#2B2B2B",
+            border: "1px solid #3A3A3A",
+            fontFamily: fonts.mono,
+            fontSize: 24,
+            color: "#EDEDED",
+          }}
+        >
+          <svg width="28" height="23" viewBox="0 0 34 28">
+            <path d="M2 5a3 3 0 0 1 3-3h8l3 4h13a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3Z" fill={colors.amber} />
+          </svg>
+          {path}
+        </div>
+      </div>
+      <div style={{ position: "absolute", left: 0, top: topH, width: leftW, height: CARD.h - topH, background: "#202020", borderRight: "1px solid #2A2A2A" }} />
+    </>
+  );
+};
+
+/** One clip inside the card: fades in (except the first), holds its last frame through the cross-fade. */
+const ClipLayer: React.FC<{ clip: ClipSpec; first: boolean }> = ({ clip, first }) => {
+  const t = useTime();
+  const { fps } = useVideoConfig();
+  const lastFrame = Math.floor(clip.dur * fps) - 2;
+  const video = <OffthreadVideo src={staticFile(`clips/${clip.src}`)} muted style={{ width: CARD.w, height: CARD.h, display: "block" }} />;
+  return (
+    <AbsoluteFill style={{ opacity: first ? 1 : ramp(t, 0, clip.xfade ?? XFADE, easeInOut) }}>
+      {t * fps >= lastFrame ? <Freeze frame={lastFrame}>{video}</Freeze> : video}
+      {clip.mask && <DialogMask m={clip.mask} />}
+    </AbsoluteFill>
+  );
+};
+
+/** Soft coloured glow around the card when a verdict lands. The card itself does not move. */
+const glowShadow = (track: TrackSpec, t: number) => {
+  let out = "";
+  for (const c of track.clips)
+    for (const g of c.glows ?? []) {
+      const k = t - (c.from - track.from) - g.at;
+      if (k < 0 || k > 2.6) continue;
+      const a = interpolate(k, [0, 0.35, 2.6], [0, 1, 0], { ...clamp, easing: easeOut });
+      const col = toneColor(g.tone).fg;
+      const hex = Math.round(a * 150)
+        .toString(16)
+        .padStart(2, "0");
+      out += `, 0 0 0 ${4 + 6 * a}px ${col}${hex}, 0 0 ${60 * a}px ${col}${hex}`;
+    }
+  return out;
+};
+
+/** A stage of footage: the card fades up once, clips cross-fade inside it, captions sit above. */
+export const FootageTrack: React.FC<{ track: TrackSpec }> = ({ track }) => {
+  const t = useTime();
+  const { fps } = useVideoConfig();
+  const enter = ramp(t, 0, 0.7);
+  return (
+    <Backdrop tint={track.tint}>
+      <div
+        style={{
+          position: "absolute",
+          left: CARD.left,
+          top: CARD.top,
+          width: CARD.w,
+          height: CARD.h,
+          borderRadius: 22,
+          overflow: "hidden",
+          background: colors.paper2,
+          boxShadow: `0 40px 90px -45px rgba(21,25,29,0.5), 0 0 0 1px rgba(21,25,29,0.08)${glowShadow(track, t)}`,
+          transform: `translateY(${Math.round((1 - enter) * 40)}px)`,
+          opacity: enter,
+        }}
+      >
+        {track.clips.map((c, i) => (
+          <Sequence key={c.src} from={Math.round((c.from - track.from) * fps)} durationInFrames={Math.round((c.dur + 0.8) * fps)} layout="none">
+            <ClipLayer clip={c} first={i === 0} />
+          </Sequence>
+        ))}
+      </div>
+      {track.clips.flatMap((c) =>
+        c.captions.map((cap, j) => (
+          <Sequence key={`${c.src}-${j}`} from={Math.round((c.from - track.from + cap.at) * fps)} durationInFrames={Math.round(cap.dur * fps)} layout="none">
+            <Caption c={cap} />
+          </Sequence>
+        )),
+      )}
+    </Backdrop>
   );
 };
