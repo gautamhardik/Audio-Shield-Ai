@@ -39,12 +39,16 @@
 }
 
 html {
+  overflow-x: clip;
   scroll-behavior: smooth;
   scroll-padding-top: 84px;
 }
 
 body {
   margin: 0;
+  /* full-width bands use 100vw, which includes the scrollbar; clip the overflow
+     without creating a scroll container (keeps the sticky nav working) */
+  overflow-x: clip;
   background-color: var(--paper);
   background-image: radial-gradient(rgba(21, 25, 29, 0.07) 1px, transparent 1px);
   background-size: 22px 22px;
@@ -412,12 +416,13 @@ main {
   z-index: -1;
 }
 
+/* bands fade in and out so sections blend instead of meeting at a hard line */
 #how::before {
-  background: var(--sky-wash);
+  background: linear-gradient(to bottom, transparent, var(--sky-wash) 160px, var(--sky-wash) calc(100% - 160px), transparent);
 }
 
 #model::before {
-  background: var(--lilac-wash);
+  background: linear-gradient(to bottom, transparent, var(--lilac-wash) 160px, var(--lilac-wash) calc(100% - 160px), transparent);
 }
 
 #how .eyebrow {
