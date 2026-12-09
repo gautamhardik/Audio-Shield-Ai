@@ -16,8 +16,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
-from audioshield.config import DEFAULT_THRESHOLD  # noqa: E402
-from audioshield.model import load_detector, load_feature_extractor  # noqa: E402
+from vocto.config import DEFAULT_THRESHOLD  # noqa: E402
+from vocto.model import load_detector, load_feature_extractor  # noqa: E402
 
 MODEL_PATH = ROOT / "deployment_model.pt"
 RESULTS_DIR = HERE / "results"

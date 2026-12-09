@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      SPACE_URL: https://hardik-25-audioshield.hf.space
+      SPACE_URL: https://hardik-25-vocto.hf.space
     steps:
       - name: Health check (waits for a cold start)
         run: |
