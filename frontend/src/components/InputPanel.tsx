@@ -276,7 +276,7 @@ function SamplePicker({ onFile, disabled }: { onFile: (f: File) => void; disable
           }}
         >
           <span className={`tag tag-${s.label}`}>{s.label === "real" ? "Genuine" : "Synthetic"}</span>
-          <span className="sample-name">{s.name.replace(/_/g, " ")}</span>
+          <span className="sample-name">{s.name}</span>
           <span className="sample-ds">{s.dataset}</span>
           {busy === s.url && <span className="sample-busy" />}
         </button>
