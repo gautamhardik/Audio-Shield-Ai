@@ -1,0 +1,20 @@
+{
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "total": 1380,
+  "scenes": {
+    "hook": { "from": 0, "duration": 150 },
+    "problem": { "from": 150, "duration": 150 },
+    "reveal": { "from": 300, "duration": 120 },
+    "home": { "from": 420, "duration": 165 },
+    "fake": { "from": 585, "duration": 300 },
+    "genuine": { "from": 885, "duration": 180 },
+    "numbers": { "from": 1065, "duration": 150 },
+    "outro": { "from": 1215, "duration": 165 }
+  },
+  "wipes": [150, 420, 1065, 1215],
+  "reveal": { "barsAt": 18, "barStagger": 5, "wordAt": 45 },
+  "problemLines": [16, 46, 76],
+  "numbers": { "countFrom": 20, "countFrames": 36, "stagger": 12 }
+}

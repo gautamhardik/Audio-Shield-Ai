@@ -1,4 +1,3 @@
-import os
 import json
 import warnings
 from pathlib import Path
@@ -7,24 +6,27 @@ import argparse
 import numpy as np
 import pandas as pd
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from sklearn.metrics import confusion_matrix
 
 warnings.filterwarnings("ignore")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Error analysis for ASVspoof evaluation")
-    parser.add_argument("--predictions", type=str,
-                        default=str(Path(__file__).parent / "results" / "asvspoof_predictions.csv"),
-                        help="Path to predictions CSV")
-    parser.add_argument("--output-dir", type=str,
-                        default=str(Path(__file__).parent / "results"),
-                        help="Output directory")
-    parser.add_argument("--figures-dir", type=str,
-                        default=str(Path(__file__).parent / "figures"),
-                        help="Figures directory")
+    parser.add_argument(
+        "--predictions",
+        type=str,
+        default=str(Path(__file__).parent / "results" / "asvspoof_predictions.csv"),
+        help="Path to predictions CSV",
+    )
+    parser.add_argument(
+        "--output-dir", type=str, default=str(Path(__file__).parent / "results"), help="Output directory"
+    )
+    parser.add_argument(
+        "--figures-dir", type=str, default=str(Path(__file__).parent / "figures"), help="Figures directory"
+    )
     args = parser.parse_args()
 
     pred_path = Path(args.predictions)
@@ -54,9 +56,13 @@ def main():
     fn_count = (df["error_type"] == "false_negative").sum()
 
     print(f"\nTotal samples:     {total_samples}")
-    print(f"Total errors:      {total_errors} ({total_errors/total_samples*100:.2f}%)")
-    print(f"False Positives:   {fp_count} ({fp_count/total_errors*100:.1f}% of errors, {fp_count/total_samples*100:.2f}% of total)")
-    print(f"False Negatives:   {fn_count} ({fn_count/total_errors*100:.1f}% of errors, {fn_count/total_samples*100:.2f}% of total)")
+    print(f"Total errors:      {total_errors} ({total_errors / total_samples * 100:.2f}%)")
+    print(
+        f"False Positives:   {fp_count} ({fp_count / total_errors * 100:.1f}% of errors, {fp_count / total_samples * 100:.2f}% of total)"
+    )
+    print(
+        f"False Negatives:   {fn_count} ({fn_count / total_errors * 100:.1f}% of errors, {fn_count / total_samples * 100:.2f}% of total)"
+    )
 
     errors_sorted = errors_df.sort_values("fake_probability", ascending=False)
     errors_csv = out_dir / "asvspoof_errors.csv"
@@ -67,7 +73,9 @@ def main():
     fp = errors_df[errors_df["error_type"] == "false_positive"].sort_values("confidence", ascending=False)
     if len(fp) > 0:
         for _, row in fp.head(10).iterrows():
-            print(f"  {row['filename']:40s} conf={row['confidence']:.4f} fake_prob={row['fake_probability']:.4f} sys={row['system_id']}")
+            print(
+                f"  {row['filename']:40s} conf={row['confidence']:.4f} fake_prob={row['fake_probability']:.4f} sys={row['system_id']}"
+            )
     else:
         print("  (none)")
 
@@ -75,23 +83,19 @@ def main():
     fn = errors_df[errors_df["error_type"] == "false_negative"].sort_values("confidence", ascending=False)
     if len(fn) > 0:
         for _, row in fn.head(10).iterrows():
-            print(f"  {row['filename']:40s} conf={row['confidence']:.4f} fake_prob={row['fake_probability']:.4f} sys={row['system_id']}")
+            print(
+                f"  {row['filename']:40s} conf={row['confidence']:.4f} fake_prob={row['fake_probability']:.4f} sys={row['system_id']}"
+            )
     else:
         print("  (none)")
 
     if len(errors_df) > 0:
-        attack_error_rates = (
-            errors_df.groupby("system_id")
-            .agg(
-                errors=("filename", "count"),
-                fp=("error_type", lambda x: (x == "false_positive").sum()),
-                fn=("error_type", lambda x: (x == "false_negative").sum()),
-            )
+        attack_error_rates = errors_df.groupby("system_id").agg(
+            errors=("filename", "count"),
+            fp=("error_type", lambda x: (x == "false_positive").sum()),
+            fn=("error_type", lambda x: (x == "false_negative").sum()),
         )
-        total_by_attack = (
-            df.groupby("system_id")
-            .agg(total=("filename", "count"))
-        )
+        total_by_attack = df.groupby("system_id").agg(total=("filename", "count"))
         attack_stats = total_by_attack.join(attack_error_rates).fillna(0)
         attack_stats["error_rate"] = attack_stats["errors"] / attack_stats["total"]
         attack_stats = attack_stats.sort_values("error_rate", ascending=False)
@@ -100,13 +104,17 @@ def main():
         print(f"\nAttack type error rates saved to {attack_stats_csv}")
         print("\n--- Hardest Attack Types (Highest Error Rate) ---")
         for sys_id, row in attack_stats.head(15).iterrows():
-            print(f"  {sys_id:20s} errors={int(row['errors']):>5}/{int(row['total']):>5} ({row['error_rate']*100:>5.1f}%) fp={int(row['fp']):>4} fn={int(row['fn']):>4}")
+            print(
+                f"  {sys_id:20s} errors={int(row['errors']):>5}/{int(row['total']):>5} ({row['error_rate'] * 100:>5.1f}%) fp={int(row['fp']):>4} fn={int(row['fn']):>4}"
+            )
 
     if len(errors_df) > 0:
-        errors_df["error_type_label"] = errors_df["error_type"].map({
-            "false_positive": "False Positive (Real→Fake)",
-            "false_negative": "False Negative (Fake→Real)",
-        })
+        errors_df["error_type_label"] = errors_df["error_type"].map(
+            {
+                "false_positive": "False Positive (Real→Fake)",
+                "false_negative": "False Negative (Fake→Real)",
+            }
+        )
         fig, ax = plt.subplots(figsize=(12, 6))
         colors = {"False Positive (Real→Fake)": "#E74C3C", "False Negative (Fake→Real)": "#3498DB"}
         for error_type in errors_df["error_type_label"].unique():
