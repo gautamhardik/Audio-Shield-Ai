@@ -455,13 +455,16 @@ main {
   grid-template-columns: 1.02fr 1fr;
   gap: 40px;
   align-items: center;
-  padding: 64px 0 40px;
+  padding: 44px 0 40px;
   min-height: calc(100vh - 70px);
-  max-height: 900px;
 }
 
-.hero-brand {
-  margin-bottom: 18px;
+.hero-top {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
 }
 
 .chip {
@@ -481,7 +484,7 @@ main {
   line-height: 0.92;
   font-weight: 760;
   letter-spacing: -0.05em;
-  margin: 22px 0 26px;
+  margin: 0 0 26px;
 }
 
 .h1-word {
