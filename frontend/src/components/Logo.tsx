@@ -37,7 +37,7 @@ export function Wordmark({ ride = false, tone = "ink" }: { ride?: boolean; tone?
     <span className={`wordmark wordmark-${tone}${ride ? " wordmark-ride" : ""}`} role="img" aria-label="Vocto">
       {parts.map((p, i) => (
         <span key={i} className="wm-l" style={{ ["--i" as string]: i }} aria-hidden="true">
-          {p}
+          <span className="wm-in">{p}</span>
         </span>
       ))}
       {ride && (

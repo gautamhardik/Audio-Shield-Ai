@@ -265,6 +265,7 @@ function SamplePicker({ onFile, disabled }: { onFile: (f: File) => void; disable
         <button
           key={s.url}
           className="sample"
+          data-tilt="7"
           disabled={disabled || busy !== null}
           onClick={async () => {
             setBusy(s.url);

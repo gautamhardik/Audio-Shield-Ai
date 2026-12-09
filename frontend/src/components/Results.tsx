@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DetectResult } from "../lib/api";
 import { formatBytes, formatSeconds } from "../lib/audio";
+import CountUp from "./CountUp";
 import SpectralTerrain from "./SpectralTerrain";
 
 interface Props {
@@ -181,7 +182,13 @@ function VerdictCard({ result }: { result: DetectResult }) {
   };
 
   return (
-    <div className={`card verdict-card ${fake ? "is-fake" : "is-real"}`}>
+    <motion.div
+      className={`card verdict-card ${fake ? "is-fake" : "is-real"}`}
+      initial={{ scale: 0.94, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ type: "spring", stiffness: 220, damping: 18 }}
+    >
+      <span className="verdict-pulse" aria-hidden="true" />
       <div className="card-head">
         <span className="eyebrow">Verdict</span>
         <span className={`tag tag-${result.verdict}`}>{fake ? "Synthetic" : "Genuine"}</span>
@@ -211,11 +218,14 @@ function VerdictCard({ result }: { result: DetectResult }) {
         <circle cx="110" cy="110" r="7" className="gauge-hub" />
       </svg>
 
-      <motion.h3 className="verdict-word" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
+      <motion.h3 className={`verdict-word ${fake ? "glitch" : ""}`} data-text={fake ? "Likely synthetic" : "Likely genuine"} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
         {fake ? "Likely synthetic" : "Likely genuine"}
       </motion.h3>
       <p className="verdict-sub">
-        <strong className="num">{pct(result.confidence)}</strong> decision score towards this verdict
+        <strong className="num">
+          <CountUp value={pct(result.confidence)} />
+        </strong>{" "}
+        decision score towards this verdict
       </p>
 
       {result.signal.warnings.length > 0 && (
@@ -240,7 +250,7 @@ function VerdictCard({ result }: { result: DetectResult }) {
         The middle mark is the decision line ({pct(result.threshold, 1)} fake probability). This is a model score, not a calibrated
         chance.
       </p>
-    </div>
+    </motion.div>
   );
 }
 
@@ -322,9 +332,11 @@ function Waveform({ result, time, onSeek }: { result: DetectResult; time: number
 
 function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="stat">
+    <div className="stat" data-tilt="8">
       <span className="eyebrow">{label}</span>
-      <strong>{value}</strong>
+      <strong>
+        <CountUp value={value} duration={0.9} />
+      </strong>
       <span className="stat-sub">{sub}</span>
     </div>
   );
