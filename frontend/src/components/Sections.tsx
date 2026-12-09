@@ -42,13 +42,15 @@ export function Hero() {
   const words = ["Hear", "what’s"];
   return (
     <section className="hero" id="top">
-      <div className="hero-copy">
+      <div className="hero-top">
         <motion.div className="hero-brand" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <Wordmark ride />
         </motion.div>
-        <motion.span className="chip" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <motion.span className="chip" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>
           <AudioLines size={14} /> Synthetic speech detection
         </motion.span>
+      </div>
+      <div className="hero-copy">
         <h1>
           {words.map((w, i) => (
             <motion.span
