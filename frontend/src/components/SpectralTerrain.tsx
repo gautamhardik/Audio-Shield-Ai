@@ -127,6 +127,18 @@ export default function SpectralTerrain({
     };
     mount.addEventListener("pointermove", onPointer);
 
+    // Click or tap sends a ripple through the field (grid coordinates, start time).
+    const ripples: { c: number; r: number; t0: number }[] = [];
+    const onDown = (e: PointerEvent) => {
+      if (reduced) return;
+      const rect = mount.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width;
+      const py = (e.clientY - rect.top) / rect.height;
+      ripples.push({ c: px * (SPEC_COLS - 1), r: (1 - Math.min(1, py * 1.25)) * (SPEC_ROWS - 1), t0: timer.getElapsed() });
+      if (ripples.length > 3) ripples.shift();
+    };
+    mount.addEventListener("pointerdown", onDown);
+
     const resize = () => {
       const w = mount.clientWidth;
       const h = mount.clientHeight;
@@ -166,11 +178,20 @@ export default function SpectralTerrain({
           const i = r * SPEC_COLS + c;
           const target = d ? smooth(d, r, c) : idleHeight(r, c, reduced ? 2 : t) * 0.95;
           current[i] += (target - current[i]) * ease;
-          const y = current[i] * HEIGHT;
+          let wave = 0;
+          for (const rp of ripples) {
+            const dt = t - rp.t0;
+            if (dt > 2.6) continue;
+            const dx = ((c - rp.c) / (SPEC_COLS - 1)) * WIDTH;
+            const dz = ((r - rp.r) / (SPEC_ROWS - 1)) * DEPTH;
+            const ring = Math.hypot(dx, dz) - dt * 4.2;
+            wave += 0.42 * Math.exp(-dt * 1.3) * Math.exp(-(ring * ring) / 0.3);
+          }
+          const y = (current[i] + wave) * HEIGHT;
           row.pos[c * 3 + 1] = y;
           row.fillPos[c * 6 + 4] = y;
           const glow = highlightRow >= 0 ? Math.max(0, 1 - Math.abs(r - highlightRow) / 2.2) : 0;
-          const mixAmount = Math.min(1, current[i] * (d ? 2.1 : 1.25) + glow * 0.6);
+          const mixAmount = Math.min(1, current[i] * (d ? 2.1 : 1.25) + glow * 0.6 + wave * 2.2);
           tmp.copy(low).lerp(accentColor, mixAmount);
           row.col.set([tmp.r, tmp.g, tmp.b], c * 3);
         }
@@ -206,6 +227,7 @@ export default function SpectralTerrain({
       ro.disconnect();
       io.disconnect();
       mount!.removeEventListener("pointermove", onPointer);
+      mount!.removeEventListener("pointerdown", onDown);
       rows.forEach((row) => {
         row.line.geometry.dispose();
         row.fill.geometry.dispose();

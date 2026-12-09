@@ -1740,3 +1740,191 @@ main {
     scroll-behavior: auto;
   }
 }
+
+/* ---------- motion and interaction ---------- */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 40;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--real), var(--sky), var(--lilac), var(--fake));
+  pointer-events: none;
+}
+
+/* wordmark letters hop when hovered (inner span, so the riding animation keeps running) */
+.wm-in {
+  display: inline-block;
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.wordmark-ride .wm-l:hover .wm-in {
+  transform: translateY(-0.18em) rotate(-9deg) scale(1.1);
+}
+
+/* 3D tilt with a soft light that follows the pointer (driven by src/lib/fx.ts) */
+[data-tilt] {
+  position: relative;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+[data-tilt].fx-on {
+  transition: transform 0.08s linear;
+}
+
+[data-tilt]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.55), transparent 55%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+[data-tilt].fx-on::after {
+  opacity: 1;
+}
+
+[data-magnetic] {
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.terrain canvas {
+  cursor: crosshair;
+}
+
+/* upload area: floating icon, pulsing ring on hover */
+.drop-icon {
+  animation: drop-float 3.2s ease-in-out infinite;
+}
+
+.dropzone:hover,
+.dropzone.over {
+  animation: drop-ring 1.6s ease-out infinite;
+}
+
+@keyframes drop-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+@keyframes drop-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(47, 158, 119, 0.28);
+  }
+  100% {
+    box-shadow: 0 0 0 16px rgba(47, 158, 119, 0);
+  }
+}
+
+/* verdict landing: a ring pulses out of the gauge */
+.verdict-pulse {
+  position: absolute;
+  left: 50%;
+  top: 150px;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 2px solid var(--real);
+  opacity: 0;
+  pointer-events: none;
+  animation: verdict-ring 1.5s ease-out 0.5s 2;
+}
+
+.is-fake .verdict-pulse {
+  border-color: var(--fake);
+}
+
+@keyframes verdict-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(8);
+    opacity: 0;
+  }
+}
+
+/* synthetic verdict: a short colour-split glitch, once */
+.verdict-word.glitch {
+  position: relative;
+}
+
+.verdict-word.glitch::before,
+.verdict-word.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.verdict-word.glitch::before {
+  color: var(--sky);
+  animation: glitch-a 0.7s steps(2, end) 0.55s 1;
+}
+
+.verdict-word.glitch::after {
+  color: var(--real);
+  animation: glitch-b 0.7s steps(2, end) 0.55s 1;
+}
+
+@keyframes glitch-a {
+  0% {
+    opacity: 0.85;
+    transform: translate(-4px, -1px);
+    clip-path: inset(0 0 55% 0);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate(3px, 1px);
+    clip-path: inset(40% 0 20% 0);
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes glitch-b {
+  0% {
+    opacity: 0.8;
+    transform: translate(4px, 1px);
+    clip-path: inset(55% 0 0 0);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translate(-3px, -1px);
+    clip-path: inset(10% 0 60% 0);
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wordmark-ride .wm-l:hover .wm-in {
+    transform: none;
+  }
+  .verdict-pulse,
+  .verdict-word.glitch::before,
+  .verdict-word.glitch::after {
+    display: none;
+  }
+}
