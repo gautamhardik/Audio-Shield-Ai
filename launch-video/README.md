@@ -20,7 +20,7 @@ The dialog's address bar and side folder list are covered; only the repo path is
 ```bash
 npm ci
 bash scripts/cut-clips.sh path/to/demo.mp4   # only when re-cutting the footage
-npm run audio     # rebuild public/audio/soundtrack.wav (needs ffmpeg and Python)
+npm run audio     # builds public/audio/soundtrack.wav (needs ffmpeg and Python); run before studio/render
 npm run studio    # preview
 npm run render    # out/vocto-launch.mp4
 ```

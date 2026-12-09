@@ -39,6 +39,7 @@ Click the preview for the full video (MP4, 35 MB, with sound). You hear both cli
 - [Project layout](#project-layout)
 - [Development](#development)
 - [Limitations](#limitations)
+- [Author](#author)
 - [Credits and licence](#credits-and-licence)
 
 ## What you get
@@ -226,6 +227,27 @@ CI runs lint and tests on every push and pull request. It does not fetch the wei
 - On a dataset it was not trained on (ASVspoof 2019 LA) accuracy is 61.5%. New voice-cloning systems may go undetected.
 - The model reads raw sample values, so very quiet or over-full-scale recordings can shift the score. The app warns when this happens.
 - A verdict is a model's opinion, not forensic proof. Don't use it as the sole basis for decisions about people.
+
+## Author
+
+**Hardik Gautam**: model training, application and website.
+
+- GitHub: [@gautamhardik](https://github.com/gautamhardik)
+- Hugging Face: [Hardik-25](https://huggingface.co/Hardik-25)
+
+Questions and bug reports are welcome as [GitHub issues](https://github.com/gautamhardik/Vocto/issues).
+
+### How to cite
+
+```bibtex
+@software{gautam_vocto_2026,
+  author  = {Gautam, Hardik},
+  title   = {Vocto: synthetic speech detection with WavLM and a BiLSTM head},
+  year    = {2026},
+  version = {2.1.0},
+  url     = {https://github.com/gautamhardik/Vocto}
+}
+```
 
 ## Credits and licence
 

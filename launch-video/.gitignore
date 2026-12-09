@@ -1,6 +1,5 @@
 node_modules/
 out/
 public/audio/*
-!public/audio/soundtrack.wav
 !public/audio/play-real.wav
 !public/audio/play-fake.wav
