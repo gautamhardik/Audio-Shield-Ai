@@ -133,8 +133,8 @@ h3 {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(236, 238, 233, 0.82);
-  backdrop-filter: blur(14px) saturate(1.2);
+  /* solid, so dark panels scrolling underneath never smudge through */
+  background: var(--paper);
   border-bottom: 1px solid rgba(21, 25, 29, 0.08);
 }
 
@@ -562,9 +562,9 @@ main {
 }
 
 .hero h1 {
-  font-size: clamp(3.4rem, 8.4vw, 7.4rem);
-  line-height: 0.92;
-  font-weight: 760;
+  font-size: clamp(3rem, 6.4vw, 5.6rem);
+  line-height: 0.94;
+  font-weight: 720;
   letter-spacing: -0.05em;
   margin: 0 0 26px;
 }
@@ -643,10 +643,11 @@ main {
 
 .hero-visual {
   position: relative;
-  height: min(620px, 72vh);
+  /* sized so the whole hero fits on one screen */
+  height: clamp(380px, calc(100vh - 400px), 560px);
   border-radius: 30px;
   overflow: hidden;
-  box-shadow: 0 40px 80px -50px rgba(21, 25, 29, 0.8);
+  box-shadow: 0 30px 60px -45px rgba(21, 25, 29, 0.55);
 }
 
 .hero-visual .terrain {
@@ -735,6 +736,7 @@ main {
 /* ---------- analyze ---------- */
 .analyze-card {
   padding: 18px;
+  min-height: 340px;
 }
 
 .input-panel {
@@ -1187,7 +1189,7 @@ main {
 .verdict-word {
   text-align: center;
   font-size: clamp(2rem, 3.6vw, 2.8rem);
-  font-weight: 750;
+  font-weight: 700;
   margin-top: 6px;
 }
 
@@ -1207,7 +1209,6 @@ main {
 
 .verdict-sub strong {
   color: var(--ink);
-  font-family: var(--mono);
 }
 
 .warning {
@@ -1307,15 +1308,11 @@ main {
 }
 
 .wf-bar {
-  fill: #a9b0b7;
+  fill: #c3c9cf;
 }
 
 .wf-bar.played {
-  fill: var(--ink);
-}
-
-.heat {
-  fill: var(--ink);
+  fill: var(--accent, var(--ink));
 }
 
 .playhead {
@@ -1342,7 +1339,15 @@ main {
 }
 
 .segment.hot {
-  border-color: rgba(21, 25, 29, 0.22);
+  border-color: rgba(228, 87, 46, 0.35);
+  background: #fbefea;
+}
+
+/* numbers in the body font with even-width digits */
+.num {
+  font-family: var(--body);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
 }
 
 .seg-bar {
@@ -1547,7 +1552,7 @@ main {
 
 .big-metric {
   font-family: var(--display);
-  font-weight: 760;
+  font-weight: 720;
   font-size: clamp(3.4rem, 6vw, 4.8rem);
   letter-spacing: -0.05em;
   line-height: 1;

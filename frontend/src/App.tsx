@@ -98,7 +98,7 @@ export default function App() {
               {state.phase === "analyzing" ? (
                 <Analyzing key="busy" file={state.file} onCancel={reset} />
               ) : (
-                <motion.div key="input" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="input" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}>
                   <InputPanel
                     onFile={analyze}
                     maxUploadMb={limits.max_upload_mb}
@@ -154,7 +154,13 @@ function Analyzing({ file, onCancel }: { file: File; onCancel: () => void }) {
   }, [steps.length]);
 
   return (
-    <motion.div className="analyzing" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+    <motion.div
+      className="analyzing"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.18 }}
+    >
       <div className="scan" aria-hidden="true">
         {Array.from({ length: 48 }, (_, i) => (
           <span key={i} style={{ animationDelay: `${(i % 12) * 0.07}s`, height: `${20 + ((i * 37) % 70)}%` }} />
