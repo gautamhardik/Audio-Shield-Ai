@@ -9,10 +9,10 @@
 
 **Is that voice real? Upload or record a clip and get a straight answer in about a second on a CPU.**
 
-<sub>Formerly AudioShield. The Python package keeps the name `audioshield`.</sub>
+<sub>Formerly AudioShield.</sub>
 
-[![CI](https://github.com/gautamhardik/Audio-Shield-Ai/actions/workflows/ci.yml/badge.svg)](https://github.com/gautamhardik/Audio-Shield-Ai/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/demo-Hugging%20Face%20Space-F2B33D)](https://huggingface.co/spaces/Hardik-25/audioshield)
+[![CI](https://github.com/gautamhardik/Vocto/actions/workflows/ci.yml/badge.svg)](https://github.com/gautamhardik/Vocto/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-Hugging%20Face%20Space-F2B33D)](https://huggingface.co/spaces/Hardik-25/vocto)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2F9E77)](LICENSE)
 
@@ -22,7 +22,7 @@
 
 Vocto detects **synthetic speech**: voices made by text-to-speech or voice-conversion systems. It runs a fine-tuned [WavLM](https://huggingface.co/microsoft/wavlm-base-plus) model with a BiLSTM and attention head, and it shows its working. You see the fake probability, the decision threshold, how each part of the clip scored, and a 3D spectrogram of what you uploaded.
 
-### See it in 94 seconds
+### See it in 93 seconds
 
 [![Vocto launch video, preview: the wordmark, a genuine verdict and a synthetic verdict](assets/vocto-launch-preview.gif)](assets/vocto-launch.mp4)
 
@@ -80,7 +80,7 @@ audio file ──► decode in memory ──► mono, 16 kHz ──► WavLM-bas
 | Segments | Up to eight 2 s windows, each scored on its own. They show where the model reacts. They are **not** verdicts: a single 2 s window of genuine speech can cross the threshold |
 | Decision score | `sigmoid(logit(p) − logit(threshold))`. It is 50% at the threshold, so the gauge reads naturally. It is a re-centred score, not a calibrated probability |
 
-All weights, WavLM's included, come from `deployment_model.pt`. It is loaded with `torch.load(weights_only=True)` and the WavLM config ships in [`audioshield/wavlm_config/`](audioshield/wavlm_config), so the app needs no network access at start-up.
+All weights, WavLM's included, come from `deployment_model.pt`. It is loaded with `torch.load(weights_only=True)` and the WavLM config ships in [`vocto/wavlm_config/`](vocto/wavlm_config), so the app needs no network access at start-up.
 
 ## Accuracy
 
@@ -105,14 +105,14 @@ To rerun the evaluation, install the extras in [`combined_dataset_evaluation/req
 
 ### Online
 
-The [Hugging Face Space](https://huggingface.co/spaces/Hardik-25/audioshield) runs this repository's Docker image. A scheduled workflow (`.github/workflows/keepalive.yml`) pings it every four hours so it stays awake.
+The [Hugging Face Space](https://huggingface.co/spaces/Hardik-25/vocto) runs this repository's Docker image. A scheduled workflow (`.github/workflows/keepalive.yml`) pings it every four hours so it stays awake.
 
 ### Docker (recommended)
 
 ```bash
 git lfs install
-git clone https://github.com/gautamhardik/Audio-Shield-Ai.git
-cd Audio-Shield-Ai
+git clone https://github.com/gautamhardik/Vocto.git
+cd Vocto
 docker build -t vocto .
 docker run --rm -p 7860:7860 vocto
 ```
@@ -132,7 +132,7 @@ cd frontend && npm ci && npm run build && cd ..          # builds the web app in
 uvicorn app:app --port 7860
 ```
 
-For frontend work, run the API on port 7862 and use `npm run dev` in `frontend/`. Vite proxies `/api` and `/samples` to the API; set `AUDIOSHIELD_BACKEND` to change the target.
+For frontend work, run the API on port 7862 and use `npm run dev` in `frontend/`. Vite proxies `/api` and `/samples` to the API; set `VOCTO_BACKEND` to change the target.
 
 ## API
 
@@ -170,13 +170,15 @@ Errors are JSON with a `detail` message. Unreadable, silent or too-short audio r
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `AUDIOSHIELD_THRESHOLD` | `0.03487666696310043` | Fake-probability cut-off |
-| `AUDIOSHIELD_MAX_UPLOAD_MB` | `15` | Largest accepted upload (up to 200) |
-| `AUDIOSHIELD_MAX_ANALYSIS_SECONDS` | `30` | Audio analysed per request (1–300) |
-| `AUDIOSHIELD_CORS_ORIGINS` | *(none)* | Comma-separated origins allowed to call the API from other sites. Credentials are never allowed |
-| `AUDIOSHIELD_MODEL_PATH` | `deployment_model.pt` | Checkpoint location |
-| `AUDIOSHIELD_STATIC_DIR` | `static` | Built web app |
-| `AUDIOSHIELD_SAMPLES_DIR` | `samples` | Demo clips |
+| `VOCTO_THRESHOLD` | `0.03487666696310043` | Fake-probability cut-off |
+| `VOCTO_MAX_UPLOAD_MB` | `15` | Largest accepted upload (up to 200) |
+| `VOCTO_MAX_ANALYSIS_SECONDS` | `30` | Audio analysed per request (1–300) |
+| `VOCTO_CORS_ORIGINS` | *(none)* | Comma-separated origins allowed to call the API from other sites. Credentials are never allowed |
+| `VOCTO_MODEL_PATH` | `deployment_model.pt` | Checkpoint location |
+| `VOCTO_STATIC_DIR` | `static` | Built web app |
+| `VOCTO_SAMPLES_DIR` | `samples` | Demo clips |
+
+The older `AUDIOSHIELD_*` names still work when the `VOCTO_*` one is not set.
 
 Security defaults:
 
@@ -190,7 +192,7 @@ Security defaults:
 
 ```
 app.py                       entry point (uvicorn app:app)
-audioshield/
+vocto/
   api.py                     routes, static files, size limit, security headers
   audio.py                   in-memory decoding, resampling, signal measurements
   inference.py               windows, verdict, segment scores, decision score
@@ -209,7 +211,7 @@ deployment_model.pt          trained weights (Git LFS, 370 MB)
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q                 # 39 tests; the real-model test runs when the weights are present
+pytest -q                 # 40 tests; the real-model test runs when the weights are present
 ruff check . && ruff format --check .
 cd frontend && npm run typecheck
 ```
@@ -228,4 +230,4 @@ CI runs lint and tests on every push and pull request. It does not fetch the wei
 - Code: [MIT](LICENSE), © 2026 Hardik Gautam.
 - WavLM-base-plus is by Microsoft ([paper](https://arxiv.org/abs/2110.13900), [model card](https://huggingface.co/microsoft/wavlm-base-plus)).
 - Demo clips come from the [Fake-or-Real](https://bil.eecs.yorku.ca/datasets/) dataset (York University) and [ASVspoof 2019](https://www.asvspoof.org/) Logical Access (University of Edinburgh and partners). They keep their own terms; see [`samples/README.md`](samples/README.md).
-- Fonts: Bricolage Grotesque, Hanken Grotesk and JetBrains Mono (SIL Open Font License), self-hosted through Fontsource.
+- Fonts: Bagel Fat One (wordmark), Bricolage Grotesque, Hanken Grotesk and JetBrains Mono (SIL Open Font License), self-hosted through Fontsource.

@@ -1,5 +1,5 @@
 [project]
-name = "audioshield"
+name = "vocto"
 version = "2.0.0"
 description = "Synthetic (deepfake) speech detection with WavLM and a BiLSTM head"
 requires-python = ">=3.12"

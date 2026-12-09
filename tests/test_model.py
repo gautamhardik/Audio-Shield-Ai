@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 import torch
 
-from audioshield.audio import decode
-from audioshield.config import DEFAULT_THRESHOLD
-from audioshield.inference import Detector
-from audioshield.model import CheckpointError, load_detector, load_feature_extractor
+from vocto.audio import decode
+from vocto.config import DEFAULT_THRESHOLD
+from vocto.inference import Detector
+from vocto.model import CheckpointError, load_detector, load_feature_extractor
 
 ROOT = Path(__file__).resolve().parent.parent
 CKPT = ROOT / "deployment_model.pt"

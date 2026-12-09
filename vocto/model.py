@@ -5,7 +5,7 @@ project's head: a BiLSTM, attention pooling and a small MLP with two logits
 (index 0 = real, index 1 = fake).
 
 The WavLM config and feature-extractor config are bundled in
-``audioshield/wavlm_config`` so the app never downloads anything at start-up:
+``vocto/wavlm_config`` so the app never downloads anything at start-up:
 every weight, WavLM included, comes from the project checkpoint.
 """
 

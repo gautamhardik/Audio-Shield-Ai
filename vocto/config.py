@@ -15,33 +15,39 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_THRESHOLD = 0.03487666696310043
 
 
+def _env(name: str) -> str | None:
+    """Reads VOCTO_<name>, falling back to the older AUDIOSHIELD_<name>."""
+    for prefix in ("VOCTO_", "AUDIOSHIELD_"):
+        raw = os.getenv(prefix + name)
+        if raw not in (None, ""):
+            return raw
+    return None
+
+
 def _float(name: str, default: float) -> float:
-    raw = os.getenv(name)
-    return float(raw) if raw not in (None, "") else default
+    raw = _env(name)
+    return float(raw) if raw is not None else default
+
+
+def _path(name: str, default: Path) -> Path:
+    raw = _env(name)
+    return Path(raw) if raw is not None else default
 
 
 def _list(name: str) -> list[str]:
-    raw = os.getenv(name, "")
+    raw = _env(name) or ""
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
 @dataclass(frozen=True)
 class Settings:
-    model_path: Path = field(
-        default_factory=lambda: Path(os.getenv("AUDIOSHIELD_MODEL_PATH", ROOT / "deployment_model.pt"))
-    )
-    static_dir: Path = field(
-        default_factory=lambda: Path(os.getenv("AUDIOSHIELD_STATIC_DIR", ROOT / "static"))
-    )
-    samples_dir: Path = field(
-        default_factory=lambda: Path(os.getenv("AUDIOSHIELD_SAMPLES_DIR", ROOT / "samples"))
-    )
-    threshold: float = field(default_factory=lambda: _float("AUDIOSHIELD_THRESHOLD", DEFAULT_THRESHOLD))
-    max_upload_mb: float = field(default_factory=lambda: _float("AUDIOSHIELD_MAX_UPLOAD_MB", 15.0))
-    max_analysis_seconds: float = field(
-        default_factory=lambda: _float("AUDIOSHIELD_MAX_ANALYSIS_SECONDS", 30.0)
-    )
-    cors_origins: list[str] = field(default_factory=lambda: _list("AUDIOSHIELD_CORS_ORIGINS"))
+    model_path: Path = field(default_factory=lambda: _path("MODEL_PATH", ROOT / "deployment_model.pt"))
+    static_dir: Path = field(default_factory=lambda: _path("STATIC_DIR", ROOT / "static"))
+    samples_dir: Path = field(default_factory=lambda: _path("SAMPLES_DIR", ROOT / "samples"))
+    threshold: float = field(default_factory=lambda: _float("THRESHOLD", DEFAULT_THRESHOLD))
+    max_upload_mb: float = field(default_factory=lambda: _float("MAX_UPLOAD_MB", 15.0))
+    max_analysis_seconds: float = field(default_factory=lambda: _float("MAX_ANALYSIS_SECONDS", 30.0))
+    cors_origins: list[str] = field(default_factory=lambda: _list("CORS_ORIGINS"))
 
     @property
     def max_upload_bytes(self) -> int:
@@ -49,8 +55,8 @@ class Settings:
 
     def __post_init__(self) -> None:
         if not 0.0 < self.threshold < 1.0:
-            raise ValueError("AUDIOSHIELD_THRESHOLD must be between 0 and 1")
+            raise ValueError("VOCTO_THRESHOLD must be between 0 and 1")
         if not (math.isfinite(self.max_upload_mb) and 0 < self.max_upload_mb <= 200):
-            raise ValueError("AUDIOSHIELD_MAX_UPLOAD_MB must be between 0 and 200")
+            raise ValueError("VOCTO_MAX_UPLOAD_MB must be between 0 and 200")
         if not (math.isfinite(self.max_analysis_seconds) and 1 <= self.max_analysis_seconds <= 300):
-            raise ValueError("AUDIOSHIELD_MAX_ANALYSIS_SECONDS must be between 1 and 300")
+            raise ValueError("VOCTO_MAX_ANALYSIS_SECONDS must be between 1 and 300")
