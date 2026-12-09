@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DetectResult } from "../lib/api";
 import { formatBytes, formatSeconds } from "../lib/audio";
 import CountUp from "./CountUp";
-import SpectralTerrain from "./SpectralTerrain";
+import SpectralTerrain from "./LazyTerrain";
 
 interface Props {
   result: DetectResult;

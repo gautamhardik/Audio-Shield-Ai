@@ -23,7 +23,7 @@ from .config import Settings
 from .inference import MODEL_NAME, Detector
 from .model import load_detector, load_feature_extractor
 
-log = logging.getLogger("audioshield")
+log = logging.getLogger("vocto")
 
 # Decoding runs outside the model lock; cap how many decodes run at once.
 _DECODE_SLOTS = 2

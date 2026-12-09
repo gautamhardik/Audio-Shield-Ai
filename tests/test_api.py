@@ -1,7 +1,7 @@
 import pytest
 
-from audioshield.api import _clean_filename
-from audioshield.inference import decision_score, segment_windows, verdict_windows
+from vocto.api import _clean_filename
+from vocto.inference import decision_score, segment_windows, verdict_windows
 
 from .conftest import wav_bytes
 
@@ -235,7 +235,19 @@ def test_docs_page_has_no_csp(client):
     ],
 )
 def test_settings_validation(overrides):
-    from audioshield.config import Settings
+    from vocto.config import Settings
 
     with pytest.raises(ValueError):
         Settings(**overrides)
+
+
+def test_settings_read_vocto_env_with_old_name_fallback(monkeypatch):
+    from vocto.config import Settings
+
+    monkeypatch.delenv("VOCTO_MAX_UPLOAD_MB", raising=False)
+    monkeypatch.setenv("AUDIOSHIELD_MAX_UPLOAD_MB", "20")
+    assert Settings().max_upload_mb == 20.0
+    monkeypatch.setenv("VOCTO_MAX_UPLOAD_MB", "25")
+    assert Settings().max_upload_mb == 25.0
+    monkeypatch.setenv("VOCTO_CORS_ORIGINS", "https://a.example, https://b.example")
+    assert Settings().cors_origins == ["https://a.example", "https://b.example"]

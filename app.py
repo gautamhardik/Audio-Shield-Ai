@@ -2,7 +2,7 @@
 
 import logging
 
-from audioshield.api import create_app
+from vocto.api import create_app
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 

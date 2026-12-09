@@ -11,9 +11,9 @@ from fastapi.testclient import TestClient
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from audioshield.api import create_app  # noqa: E402
-from audioshield.config import Settings  # noqa: E402
-from audioshield.inference import Detector  # noqa: E402
+from vocto.api import create_app  # noqa: E402
+from vocto.config import Settings  # noqa: E402
+from vocto.inference import Detector  # noqa: E402
 
 
 class StubExtractor:
@@ -48,7 +48,7 @@ def wav_bytes(seconds=2.0, sr=16_000, amp=0.5, channels=1, fmt="WAV"):
 def static_dir(tmp_path):
     web = tmp_path / "static"
     (web / "assets").mkdir(parents=True)
-    (web / "index.html").write_text("<!doctype html><title>AudioShield</title>")
+    (web / "index.html").write_text("<!doctype html><title>Vocto</title>")
     (web / "assets" / "app.js").write_text("console.log(1)")
     (tmp_path / "secret.txt").write_text("TOP SECRET")
     return web
