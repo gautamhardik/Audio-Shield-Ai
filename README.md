@@ -22,11 +22,12 @@
 
 Vocto detects **synthetic speech**: voices made by text-to-speech or voice-conversion systems. It runs a fine-tuned [WavLM](https://huggingface.co/microsoft/wavlm-base-plus) model with a BiLSTM and attention head, and it shows its working. You see the fake probability, the decision threshold, how each part of the clip scored, and a 3D spectrogram of what you uploaded.
 
-### See it in 93 seconds
+### Demo 
 
-[![Vocto launch video, preview: the wordmark, a genuine verdict and a synthetic verdict](assets/vocto-launch-preview.gif)](assets/vocto-launch.mp4)
 
-Click the preview for the full video (MP4, 35 MB, with sound). You hear both clips play. Both are uploaded through the normal file dialog from [`samples/for/real`](samples/for/real) and [`samples/for/fake`](samples/for/fake), so nothing is preloaded. It was made with [Remotion](https://www.remotion.dev/); the source, the soundtrack and the cut screen recording are in [`launch-video/`](launch-video).
+https://github.com/user-attachments/assets/8591e812-ac16-4d84-aa6a-cc9c08a64343
+
+
 
 ## Contents
 
