@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DetectResult } from "../lib/api";
 import { formatBytes, formatSeconds } from "../lib/audio";
+import CountUp from "./CountUp";
 import SpectralTerrain from "./SpectralTerrain";
 
 interface Props {
@@ -13,6 +14,13 @@ interface Props {
 }
 
 const pct = (v: number, digits = 1) => `${(v * 100).toFixed(digits)}%`;
+
+/** Colour for a decision score: green below the decision line, orange above, stronger further from it. */
+const scoreColor = (s: number) => {
+  const strength = Math.min(1, Math.abs(s - 0.5) * 2);
+  const alpha = (0.28 + strength * 0.72).toFixed(2);
+  return s >= 0.5 ? `rgba(228, 87, 46, ${alpha})` : `rgba(47, 158, 119, ${alpha})`;
+};
 
 export default function Results({ result, audioUrl, spectrum, onReset }: Props) {
   const fake = result.verdict === "fake";
@@ -55,6 +63,7 @@ export default function Results({ result, audioUrl, spectrum, onReset }: Props) 
   return (
     <motion.section
       className="results"
+      style={{ ["--accent" as string]: accent }}
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
@@ -126,14 +135,14 @@ export default function Results({ result, audioUrl, spectrum, onReset }: Props) 
                 {s.start.toFixed(1)}–{s.end.toFixed(1)} s
               </span>
               <span className="seg-bar">
-                <span style={{ width: pct(s.decision_score) }} />
+                <span style={{ width: pct(s.decision_score), background: scoreColor(s.decision_score) }} />
               </span>
-              <span className="mono">{pct(s.decision_score, 0)}</span>
+              <span className="num">{pct(s.decision_score, 0)}</span>
             </motion.div>
           ))}
         </div>
         <p className="card-foot dark-text">
-          Each 2 s window is scored on its own; darker means the model reacts more. Windows are shorter than the clips the model
+          Each 2 s window is scored on its own: orange leans synthetic, green leans genuine. Windows are shorter than the clips the model
           learned from, so a single window can cross the line in genuine speech. Only the whole-clip verdict counts.
         </p>
       </div>
@@ -173,7 +182,13 @@ function VerdictCard({ result }: { result: DetectResult }) {
   };
 
   return (
-    <div className={`card verdict-card ${fake ? "is-fake" : "is-real"}`}>
+    <motion.div
+      className={`card verdict-card ${fake ? "is-fake" : "is-real"}`}
+      initial={{ scale: 0.94, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ type: "spring", stiffness: 220, damping: 18 }}
+    >
+      <span className="verdict-pulse" aria-hidden="true" />
       <div className="card-head">
         <span className="eyebrow">Verdict</span>
         <span className={`tag tag-${result.verdict}`}>{fake ? "Synthetic" : "Genuine"}</span>
@@ -203,11 +218,14 @@ function VerdictCard({ result }: { result: DetectResult }) {
         <circle cx="110" cy="110" r="7" className="gauge-hub" />
       </svg>
 
-      <motion.h3 className="verdict-word" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
+      <motion.h3 className={`verdict-word ${fake ? "glitch" : ""}`} data-text={fake ? "Likely synthetic" : "Likely genuine"} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
         {fake ? "Likely synthetic" : "Likely genuine"}
       </motion.h3>
       <p className="verdict-sub">
-        <strong>{pct(result.confidence)}</strong> decision score towards this verdict
+        <strong className="num">
+          <CountUp value={pct(result.confidence)} />
+        </strong>{" "}
+        decision score towards this verdict
       </p>
 
       {result.signal.warnings.length > 0 && (
@@ -221,18 +239,18 @@ function VerdictCard({ result }: { result: DetectResult }) {
       <dl className="verdict-nums">
         <div>
           <dt>Fake probability</dt>
-          <dd className="mono">{pct(result.fake_probability, 2)}</dd>
+          <dd className="num">{pct(result.fake_probability, 2)}</dd>
         </div>
         <div>
           <dt>Threshold</dt>
-          <dd className="mono">{pct(result.threshold, 2)}</dd>
+          <dd className="num">{pct(result.threshold, 2)}</dd>
         </div>
       </dl>
       <p className="card-foot dark-text">
-        The model flags a clip when its fake probability reaches {pct(result.threshold, 1)}. The gauge re-centres that probability on
-        the threshold, so the middle mark is the decision line. It is a score, not a calibrated chance.
+        The middle mark is the decision line ({pct(result.threshold, 1)} fake probability). This is a model score, not a calibrated
+        chance.
       </p>
-    </div>
+    </motion.div>
   );
 }
 
@@ -300,11 +318,11 @@ function Waveform({ result, time, onSeek }: { result: DetectResult; time: number
         <rect
           key={`h${i}`}
           x={i * bw}
-          y={H + 8}
+          y={H + 10}
           width={bw + 0.5}
-          height={10}
+          height={7}
           className="heat"
-          style={{ opacity: 0.12 + s * 0.88 }}
+          style={{ fill: scoreColor(s) }}
         />
       ))}
       <line x1={played * W} x2={played * W} y1={0} y2={H + 18} className="playhead" />
@@ -314,9 +332,11 @@ function Waveform({ result, time, onSeek }: { result: DetectResult; time: number
 
 function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="stat">
+    <div className="stat" data-tilt="8">
       <span className="eyebrow">{label}</span>
-      <strong>{value}</strong>
+      <strong>
+        <CountUp value={value} duration={0.9} />
+      </strong>
       <span className="stat-sub">{sub}</span>
     </div>
   );

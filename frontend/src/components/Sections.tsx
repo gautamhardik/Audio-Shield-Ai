@@ -1,5 +1,7 @@
 import { ArrowRight, ArrowUpRight, AudioLines, BrainCircuit, Gauge, Layers } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useScroll, useSpring, useTransform } from "motion/react";
+import { useRef } from "react";
+import CountUp from "./CountUp";
 import type { Health } from "../lib/api";
 import Logo, { Wordmark } from "./Logo";
 import SpectralTerrain from "./SpectralTerrain";
@@ -19,7 +21,7 @@ export function Nav({ health }: { health: Health | null | undefined }) {
     <header className="nav">
       <div className="nav-inner">
         <a href="#top" className="nav-logo" aria-label="Vocto home">
-          <Logo />
+          <Logo withMark={false} />
         </a>
         <nav className="nav-links" aria-label="Sections">
           <a href="#analyze">Analyze</a>
@@ -40,17 +42,26 @@ export function Nav({ health }: { health: Health | null | undefined }) {
 
 export function Hero() {
   const words = ["Hear", "what’s"];
+  // As the hero scrolls away, the 3D panel tips back and the copy drifts at its own pace.
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const p = useSpring(scrollYProgress, { stiffness: 120, damping: 26, restDelta: 0.001 });
+  const panelRotate = useTransform(p, [0, 1], [0, 22]);
+  const panelScale = useTransform(p, [0, 1], [1, 0.86]);
+  const panelY = useTransform(p, [0, 1], [0, 90]);
+  const copyY = useTransform(p, [0, 1], [0, -60]);
+  const brandScale = useTransform(p, [0, 0.6], [1, 0.9]);
   return (
-    <section className="hero" id="top">
-      <div className="hero-top">
+    <section className="hero" id="top" ref={heroRef}>
+      <motion.div className="hero-top" style={{ scale: brandScale }}>
         <motion.div className="hero-brand" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <Wordmark ride />
         </motion.div>
         <motion.span className="chip" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>
           <AudioLines size={14} /> Synthetic speech detection
         </motion.span>
-      </div>
-      <div className="hero-copy">
+      </motion.div>
+      <motion.div className="hero-copy" style={{ y: copyY }}>
         <h1>
           {words.map((w, i) => (
             <motion.span
@@ -85,10 +96,10 @@ export function Hero() {
           the audio, and you can see where in the clip it reacted.
         </motion.p>
         <motion.div className="hero-cta" {...rise} transition={{ ...rise.transition, delay: 0.45 }}>
-          <a href="#analyze" className="btn btn-dark">
+          <a href="#analyze" className="btn btn-dark" data-magnetic>
             Check a clip <ArrowRight size={16} />
           </a>
-          <a href="#how" className="btn btn-ghost">
+          <a href="#how" className="btn btn-ghost" data-magnetic>
             How it works
           </a>
         </motion.div>
@@ -106,12 +117,13 @@ export function Hero() {
             <span>audio is discarded after analysis</span>
           </li>
         </motion.ul>
-      </div>
+      </motion.div>
 
       <motion.div
         className="hero-visual card-dark"
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
+        style={{ rotateX: panelRotate, scale: panelScale, y: panelY, transformPerspective: 1200 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
         transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
       >
         <SpectralTerrain label="Animated field of speech-like spectral energy" />
@@ -129,7 +141,7 @@ export function Hero() {
           <span>
             <b>↗</b> time
           </span>
-          <span className="mono dim">your clip gets its own</span>
+          <span className="mono dim">click the field to send a ripple</span>
         </div>
       </motion.div>
     </section>
@@ -168,7 +180,15 @@ export function HowItWorks() {
       </motion.div>
       <div className="steps">
         {STEPS.map(({ icon: Icon, title, body }, i) => (
-          <motion.article key={title} className="step card" {...rise} transition={{ ...rise.transition, delay: i * 0.08 }}>
+          <motion.article
+            key={title}
+            className="step card"
+            data-tilt="8"
+            initial={{ opacity: 0, y: 50, rotateX: -38, transformPerspective: 900 }}
+            whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.8, delay: i * 0.12, ease: [0.22, 1, 0.36, 1] }}
+          >
             <div className="step-top">
               <span className="step-num mono">0{i + 1}</span>
               <span className="step-icon">
@@ -205,13 +225,14 @@ export function ModelCard() {
       </motion.div>
 
       <div className="model-grid">
-        <motion.div className="card metric-card" {...rise}>
+        <motion.div className="card metric-card" data-tilt="5" {...rise}>
           <div className="card-head">
             <span className="eyebrow">Fake-or-Real test set</span>
-            <span className="tag tag-real">same source as training</span>
+            <span className="tag tag-sky">same source as training</span>
           </div>
           <div className="big-metric">
-            99.7<small>%</small>
+            <CountUp value="99.7" />
+            <small>%</small>
           </div>
           <p className="metric-label">accuracy on 4,634 held-out clips</p>
           <dl className="metric-list">
@@ -230,13 +251,14 @@ export function ModelCard() {
           </dl>
         </motion.div>
 
-        <motion.div className="card metric-card" {...rise} transition={{ ...rise.transition, delay: 0.08 }}>
+        <motion.div className="card metric-card" data-tilt="5" {...rise} transition={{ ...rise.transition, delay: 0.08 }}>
           <div className="card-head">
             <span className="eyebrow">ASVspoof 2019 LA</span>
-            <span className="tag tag-fake">cross-dataset test</span>
+            <span className="tag tag-sand">cross-dataset test</span>
           </div>
           <div className="big-metric">
-            61.5<small>%</small>
+            <CountUp value="61.5" />
+            <small>%</small>
           </div>
           <p className="metric-label">accuracy on 2,000 evaluation clips</p>
           <dl className="metric-list">
