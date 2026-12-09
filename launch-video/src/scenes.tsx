@@ -1,213 +1,146 @@
 import React from "react";
-import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { Browser, Caption, Chip, Dark, LogoMark, MeterRow, Paper, Words } from "./kit";
-import { theme } from "./theme";
-import timeline from "./timeline.json";
+import { AbsoluteFill, Easing, interpolate, random } from "remotion";
+import { Backdrop, Chip, easeInOut, ramp, RiseTitle, TwinWave, useTime, Wordmark } from "./kit";
+import { theme, type Tone } from "./theme";
 
 const { colors, fonts } = theme;
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-export const Hook: React.FC = () => {
-  const frame = useCurrentFrame();
-  const energy = interpolate(frame, [0, 20, 110, 140], [0.15, 1, 1, 0.06], { ...clamp, easing: Easing.inOut(Easing.quad) });
+/** Typed line: characters appear one by one with a blinking caret. */
+const Typed: React.FC<{ text: string; at: number; size: number; color: string; cps?: number }> = ({ text, at, size, color, cps = 14 }) => {
+  const t = useTime();
+  const n = Math.max(0, Math.min(text.length, Math.floor((t - at) * cps)));
+  const caret = t >= at && (n < text.length || Math.floor(t * 2.2) % 2 === 0);
   return (
-    <Dark>
-      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", gap: 70, flexDirection: "column" }}>
-        <MeterRow n={56} width={1500} height={230} color={colors.darkLine} accent={colors.fake} energy={energy} seed="hook" />
-        <Words text="Is that voice real?" at={24} stagger={5} size={150} color={colors.paper} accent={["real"]} accentColor={colors.real} align="center" />
-      </AbsoluteFill>
-    </Dark>
+    <span style={{ fontFamily: fonts.mono, fontSize: size, color, letterSpacing: "0.02em" }}>
+      {text.slice(0, n)}
+      <span style={{ opacity: caret ? 1 : 0, color: colors.real }}>▍</span>
+    </span>
   );
 };
 
-const PROBLEMS = [
-  { tag: "01", text: "Seconds of someone’s voice." },
-  { tag: "02", text: "A convincing clone in minutes." },
-  { tag: "03", text: "Hard to tell apart by ear." },
-];
-
-export const Problem: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+/* -------------------------------------------------------------------- intro */
+export const Intro: React.FC = () => {
+  const t = useTime();
+  const draw = ramp(t, 0.15, 0.9);
+  // The dotted "o" grows into the dark problem scene.
+  const grow = interpolate(t, [4.15, 4.6], [0, 2400], { ...clamp, easing: Easing.bezier(0.7, 0, 0.84, 0) });
   return (
-    <Paper>
-      <AbsoluteFill style={{ justifyContent: "center", padding: "0 170px", gap: 40 }}>
-        {PROBLEMS.map((p, i) => {
-          const at = timeline.problemLines[i];
-          const s = spring({ frame: frame - at, fps, config: { damping: 15 } });
-          return (
-            <div key={p.tag} style={{ display: "flex", alignItems: "center", gap: 40, opacity: s, transform: `translateX(${(1 - s) * -80}px)` }}>
-              <span style={{ fontFamily: fonts.mono, fontSize: 34, color: i === 2 ? colors.fake : colors.muted, width: 70 }}>{p.tag}</span>
-              <span
-                style={{
-                  fontFamily: fonts.display,
-                  fontWeight: 750,
-                  fontSize: 92,
-                  letterSpacing: "-0.045em",
-                  color: i === 2 ? colors.fake : colors.ink,
-                }}
-              >
-                {p.text}
-              </span>
-            </div>
-          );
-        })}
-      </AbsoluteFill>
-    </Paper>
-  );
-};
-
-export const Reveal: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const r = timeline.reveal;
-  const shield = spring({ frame, fps, config: { damping: 13, mass: 0.8 } });
-  const grow = [0, 1, 2, 3, 4].map((i) => {
-    const order = [2, 1, 3, 0, 4].indexOf(i);
-    return spring({ frame: frame - r.barsAt - order * r.barStagger, fps, config: { damping: 9, stiffness: 170 } });
-  });
-  const slide = spring({ frame: frame - r.wordAt, fps, config: { damping: 17 } });
-  const tag = interpolate(frame, [r.wordAt + 18, r.wordAt + 34], [0, 1], clamp);
-  return (
-    <Dark>
-      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 46 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 44 }}>
-          <div style={{ transform: `scale(${0.4 + 0.6 * shield}) rotate(${(1 - shield) * -14}deg)` }}>
-            <LogoMark size={250} grow={grow} tone="paper" />
+    <Backdrop tint="sage">
+      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <Wordmark size={230} enterAt={0.6} rideAt={1.7} grow={grow} />
+          <div style={{ marginTop: -10, opacity: grow > 0 ? 0 : 1 }}>
+            <TwinWave width={820} height={70} draw={draw} phase={t * 3.2} stroke={7} />
           </div>
-          <div style={{ overflow: "hidden", width: 1040 * slide }}>
-            <div
-              style={{
-                fontFamily: fonts.display,
-                fontSize: 176,
-                letterSpacing: "-0.05em",
-                color: colors.paper,
-                whiteSpace: "nowrap",
-                transform: `translateX(${(1 - slide) * -120}px)`,
-              }}
-            >
-              <span style={{ fontWeight: 800 }}>Audio</span>
-              <span style={{ fontWeight: 500 }}>Shield</span>
-            </div>
+          <div style={{ marginTop: 40, height: 56, opacity: grow > 0 ? 0 : 1 }}>
+            <Typed text="Is that voice real?" at={2.4} size={44} color={colors.ink2} />
           </div>
         </div>
-        <div style={{ fontFamily: fonts.body, fontSize: 46, color: colors.darkText, opacity: tag, transform: `translateY(${(1 - tag) * 16}px)` }}>
-          Hear what’s <span style={{ color: colors.real, fontWeight: 700 }}>real</span>.
-        </div>
       </AbsoluteFill>
-    </Dark>
+    </Backdrop>
   );
 };
 
-/** Caption on the left, screen recording on the right. */
-export const Footage: React.FC<{
-  num: string;
-  chipBg: string;
-  title: string;
-  accent?: string[];
-  accentColor?: string;
-  sub?: string;
-  src: string;
-  trimBefore: number;
-  playbackRate?: number;
-  focus?: React.ComponentProps<typeof Browser>["focus"];
-}> = ({ num, chipBg, title, accent, accentColor, sub, src, trimBefore, playbackRate, focus }) => (
-  <Paper>
-    <AbsoluteFill style={{ flexDirection: "row", alignItems: "center", padding: "0 90px 0 120px", gap: 70 }}>
-      <div style={{ width: 560, flex: "none" }}>
-        <Caption num={num} chipBg={chipBg} title={title} accent={accent} accentColor={accentColor} sub={sub} />
-      </div>
-      <Browser src={src} trimBefore={trimBefore} playbackRate={playbackRate} width={1110} enterAt={4} focus={focus} />
-    </AbsoluteFill>
-  </Paper>
-);
-
-const Counter: React.FC<{ value: number; at: number; label: string; tag: string; good: boolean }> = ({ value, at, label, tag, good }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const n = timeline.numbers;
-  const p = interpolate(frame, [at, at + n.countFrames], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const s = spring({ frame: frame - at + 6, fps, config: { damping: 16 } });
+/* ------------------------------------------------------------------ problem */
+const Bars: React.FC<{ seed: string; color: string; glitch?: boolean }> = ({ seed, color, glitch }) => {
+  const t = useTime();
   return (
-    <div
-      style={{
-        width: 700,
-        padding: "44px 48px",
-        borderRadius: 34,
-        background: colors.paper2,
-        border: `1.5px solid ${colors.line}`,
-        boxShadow: "0 30px 60px -40px rgba(21,25,29,0.45)",
-        opacity: s,
-        transform: `translateY(${(1 - s) * 60}px)`,
-      }}
-    >
-      <div
-        style={{
-          display: "inline-block",
-          fontFamily: fonts.mono,
-          fontSize: 22,
-          fontWeight: 600,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          padding: "8px 16px",
-          borderRadius: 999,
-          background: good ? colors.realSoft : colors.fakeSoft,
-          color: good ? "#1d6e51" : "#a63a1a",
-        }}
-      >
-        {tag}
-      </div>
-      <div style={{ fontFamily: fonts.display, fontWeight: 800, fontSize: 190, letterSpacing: "-0.055em", lineHeight: 1, marginTop: 30, color: colors.ink }}>
-        {(value * p).toFixed(1)}
-        <span style={{ fontSize: 90, color: colors.muted }}>%</span>
-      </div>
-      <div style={{ fontFamily: fonts.body, fontSize: 30, color: colors.muted, marginTop: 12 }}>{label}</div>
+    <div style={{ display: "flex", alignItems: "center", gap: 7, height: 170 }}>
+      {Array.from({ length: 30 }, (_, i) => {
+        const base = 0.25 + random(`${seed}${i}`) * 0.75;
+        const h = base * (0.55 + 0.45 * Math.sin(t * 6 + i * 0.8 + random(seed) * 6));
+        const g = glitch ? (random(`${seed}${i}${Math.floor(t * 24)}`) - 0.5) * 14 : 0;
+        return <div key={i} style={{ width: 11, height: `${Math.max(8, h * 100)}%`, borderRadius: 6, background: color, transform: `translateX(${g}px)` }} />;
+      })}
     </div>
   );
 };
 
-export const Numbers: React.FC = () => {
-  const n = timeline.numbers;
+export const Problem: React.FC = () => {
+  const t = useTime();
+  const l1 = ramp(t, 1.9, 0.4, easeInOut);
+  const cards = ramp(t, 2.25, 0.7);
+  const glitch = t >= 2.9 && t <= 3.25;
+  const zoom = interpolate(t, [3.6, 4.4], [1, 1.5], { ...clamp, easing: Easing.bezier(0.6, 0, 0.84, 0) });
+  const flash = interpolate(t, [3.95, 4.4], [0, 1], clamp);
+  const card = (label: string, seed: string, g: boolean) => (
+    <div style={{ width: 620, padding: "34px 40px", borderRadius: 30, background: "#1F252B", border: "1px solid #2E363E", boxShadow: g ? `0 0 0 3px ${colors.fake}` : "none" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: fonts.mono, fontSize: 24, color: "#8C959E", letterSpacing: "0.08em" }}>
+        <span>{label}</span>
+        <span style={{ color: colors.amber, fontFamily: fonts.display, fontWeight: 800, fontSize: 40, marginTop: -8 }}>?</span>
+      </div>
+      <Bars seed={seed} color={g ? colors.fake : "#C9CFD4"} glitch={g} />
+    </div>
+  );
   return (
-    <Paper>
-      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 60 }}>
-        <Words text="Honest about its limits." at={2} size={96} color={colors.ink} accent={["limits"]} accentColor={colors.fake} align="center" />
-        <div style={{ display: "flex", gap: 48 }}>
-          <Counter value={99.7} at={n.countFrom} label="accuracy · Fake-or-Real test set" tag="like its training data" good />
-          <Counter value={61.5} at={n.countFrom + n.stagger} label="accuracy · ASVspoof 2019 LA" tag="cross-dataset test" good={false} />
-        </div>
+    <AbsoluteFill style={{ backgroundColor: colors.ink, overflow: "hidden" }}>
+      <AbsoluteFill style={{ transform: `scale(${zoom})` }}>
+        <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", opacity: 1 - l1, transform: `translateY(${-70 * l1}px)` }}>
+          <RiseTitle text="Synthetic voices sound human now." size={92} color={colors.paper2} at={0.15} accent="human" accentColor={colors.amber} />
+        </AbsoluteFill>
+        <AbsoluteFill style={{ alignItems: "center", paddingTop: 150 }}>
+          {t >= 2.0 && <RiseTitle text="Can you hear which one is real?" size={76} color={colors.paper2} at={2.0} accent="real?" accentColor={colors.real} />}
+          <div style={{ display: "flex", gap: 60, marginTop: 80, opacity: cards, transform: `translateY(${(1 - cards) * 60}px)` }}>
+            {card("VOICE A", "a", false)}
+            {card("VOICE B", "b", glitch)}
+          </div>
+        </AbsoluteFill>
       </AbsoluteFill>
-    </Paper>
+      <AbsoluteFill style={{ backgroundColor: colors.paper, opacity: flash }} />
+    </AbsoluteFill>
   );
 };
 
-export const Outro: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const s = spring({ frame: frame - 4, fps, config: { damping: 14 } });
-  const lines = interpolate(frame, [30, 46], [0, 1], clamp);
-  const energy = interpolate(frame, [0, 30, 130, 160], [0.1, 0.8, 0.8, 0.05], clamp);
+/* --------------------------------------------------------------------- meet */
+export const Meet: React.FC = () => {
+  const t = useTime();
+  const meet = ramp(t, 0.05, 0.3);
+  // Push gently through the green "o" into the product.
+  const push = interpolate(t, [0.95, 1.7], [1, 18], { ...clamp, easing: Easing.bezier(0.55, 0, 0.9, 0.45) });
+  const out = 1 - ramp(t, 1.4, 0.45, easeInOut);
   return (
-    <Dark>
-      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 40 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 30, transform: `scale(${0.7 + 0.3 * s})`, opacity: s }}>
-          <LogoMark size={170} tone="paper" />
-          <div style={{ fontFamily: fonts.display, fontSize: 130, letterSpacing: "-0.05em", color: colors.paper }}>
-            <span style={{ fontWeight: 800 }}>Audio</span>
-            <span style={{ fontWeight: 500 }}>Shield</span>
-          </div>
+    <AbsoluteFill style={{ opacity: out }}>
+      <Backdrop tint="sage">
+        <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", transform: `scale(${push})`, transformOrigin: "818px 536px" }}>
+          <div style={{ fontFamily: fonts.mono, fontSize: 34, letterSpacing: "0.3em", color: colors.muted, opacity: meet, marginBottom: 20 }}>MEET</div>
+          <Wordmark size={250} enterAt={0.05} stagger={0.08} rideAt={0.5} />
+        </AbsoluteFill>
+      </Backdrop>
+    </AbsoluteFill>
+  );
+};
+
+/* -------------------------------------------------------------------- outro */
+export const Outro: React.FC = () => {
+  const t = useTime();
+  const fade = ramp(t, 6.9, 0.6, easeInOut);
+  const row = (a: number, label: string, url: string, tone: Tone) => {
+    const o = ramp(t, a, 0.5);
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: 18, opacity: o, transform: `translateY(${(1 - o) * 16}px)` }}>
+        <Chip tone={tone} size={20}>
+          {label}
+        </Chip>
+        <span style={{ fontFamily: fonts.mono, fontSize: 32, color: colors.ink }}>{url}</span>
+      </div>
+    );
+  };
+  return (
+    <Backdrop tint="sage">
+      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", flexDirection: "column" }}>
+        <Wordmark size={210} enterAt={0.4} rideAt={1.5} />
+        <div style={{ marginTop: -6 }}>
+          <TwinWave width={760} height={64} draw={ramp(t, 0.3, 0.9)} phase={t * 3.2} stroke={6} />
         </div>
-        <div style={{ opacity: lines, display: "flex", flexDirection: "column", alignItems: "center", gap: 18, transform: `translateY(${(1 - lines) * 20}px)` }}>
-          <Chip bg={colors.amber} at={30}>
-            Try it free
-          </Chip>
-          <div style={{ fontFamily: fonts.mono, fontSize: 40, color: colors.paper }}>huggingface.co/spaces/Hardik-25/audioshield</div>
-          <div style={{ fontFamily: fonts.mono, fontSize: 28, color: colors.darkText }}>github.com/gautamhardik/Audio-Shield-Ai</div>
+        <div style={{ marginTop: 34, height: 100 }}>{t >= 1.1 && <RiseTitle text="Hear what’s real." accent="real." size={86} at={1.1} />}</div>
+        <div style={{ marginTop: 40, display: "flex", flexDirection: "column", gap: 18, alignItems: "flex-start" }}>
+          {row(1.6, "Try it", "huggingface.co/spaces/Hardik-25/vocto", "real")}
+          {row(1.85, "Code", "github.com/gautamhardik/Vocto", "sky")}
         </div>
-        <div style={{ marginTop: 30 }}>
-          <MeterRow n={40} width={900} height={70} color={colors.darkLine} accent={colors.fake} energy={energy} seed="outro" />
-        </div>
+        <div style={{ marginTop: 34, fontFamily: fonts.body, fontSize: 26, color: colors.muted, opacity: ramp(t, 2.2, 0.5) }}>Open source · WavLM + BiLSTM · runs on a CPU</div>
       </AbsoluteFill>
-    </Dark>
+      <AbsoluteFill style={{ backgroundColor: colors.ink, opacity: fade }} />
+    </Backdrop>
   );
 };
