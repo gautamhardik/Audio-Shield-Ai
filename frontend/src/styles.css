@@ -454,9 +454,17 @@ main {
   display: grid;
   grid-template-columns: 1.02fr 1fr;
   gap: 40px;
-  align-items: center;
-  padding: 44px 0 40px;
+  column-gap: 64px;
+  row-gap: 30px;
+  align-items: start;
+  align-content: start;
+  padding: 36px 0 40px;
   min-height: calc(100vh - 70px);
+  /* wider than the page column on large screens, so the headline and the
+     spectrogram move out towards the edges beside the centred wordmark */
+  --hero-w: max(100%, min(1320px, calc(100vw - 160px)));
+  width: var(--hero-w);
+  margin-left: calc((100% - var(--hero-w)) / 2);
 }
 
 .hero-top {
@@ -1520,7 +1528,8 @@ main {
   .hero {
     grid-template-columns: 1fr;
     min-height: auto;
-    max-height: none;
+    max-height: none;    width: auto;
+    margin-left: 0;
   }
   .hero-visual {
     height: 420px;
