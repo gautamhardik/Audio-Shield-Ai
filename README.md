@@ -1,25 +1,30 @@
 <div align="center">
 
-<img src="assets/logo.svg" width="76" alt="AudioShield logo">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/vocto-logo-dark.png">
+  <img src="assets/vocto-logo.png" width="260" alt="Vocto">
+</picture>
 
-# AudioShield
+# Vocto
 
 **Is that voice real? Upload or record a clip and get a straight answer in about a second on a CPU.**
+
+<sub>Formerly AudioShield. The Python package keeps the name `audioshield`.</sub>
 
 [![CI](https://github.com/gautamhardik/Audio-Shield-Ai/actions/workflows/ci.yml/badge.svg)](https://github.com/gautamhardik/Audio-Shield-Ai/actions/workflows/ci.yml)
 [![Live demo](https://img.shields.io/badge/demo-Hugging%20Face%20Space-F2B33D)](https://huggingface.co/spaces/Hardik-25/audioshield)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2F9E77)](LICENSE)
 
-<img src="assets/ui-home.png" alt="AudioShield home page with the 3D spectral field" width="100%">
+<img src="assets/ui-home.png" alt="Vocto home page with the 3D spectral field" width="100%">
 
 </div>
 
-AudioShield detects **synthetic speech**: voices made by text-to-speech or voice-conversion systems. It runs a fine-tuned [WavLM](https://huggingface.co/microsoft/wavlm-base-plus) model with a BiLSTM and attention head, and it shows its working. You see the fake probability, the decision threshold, how each part of the clip scored, and a 3D spectrogram of what you uploaded.
+Vocto detects **synthetic speech**: voices made by text-to-speech or voice-conversion systems. It runs a fine-tuned [WavLM](https://huggingface.co/microsoft/wavlm-base-plus) model with a BiLSTM and attention head, and it shows its working. You see the fake probability, the decision threshold, how each part of the clip scored, and a 3D spectrogram of what you uploaded.
 
 ### See it in 46 seconds
 
-[![AudioShield launch video, preview](assets/audioshield-launch-preview.gif)](assets/audioshield-launch.mp4)
+[![Vocto launch video, preview](assets/audioshield-launch-preview.gif)](assets/audioshield-launch.mp4)
 
 Click the preview for the full video (MP4, 14 MB). It was made with [Remotion](https://www.remotion.dev/); the source, the synthesised soundtrack and the screen recordings are in [`launch-video/`](launch-video).
 
@@ -100,7 +105,7 @@ To rerun the evaluation, install the extras in [`combined_dataset_evaluation/req
 
 ### Online
 
-The [Hugging Face Space](https://huggingface.co/spaces/Hardik-25/audioshield) runs this repository's Docker image. It sleeps when idle, so the first request after a while takes a minute.
+The [Hugging Face Space](https://huggingface.co/spaces/Hardik-25/audioshield) runs this repository's Docker image. A scheduled workflow (`.github/workflows/keepalive.yml`) pings it every four hours so it stays awake.
 
 ### Docker (recommended)
 
@@ -108,8 +113,8 @@ The [Hugging Face Space](https://huggingface.co/spaces/Hardik-25/audioshield) ru
 git lfs install
 git clone https://github.com/gautamhardik/Audio-Shield-Ai.git
 cd Audio-Shield-Ai
-docker build -t audioshield .
-docker run --rm -p 7860:7860 audioshield
+docker build -t vocto .
+docker run --rm -p 7860:7860 vocto
 ```
 
 Open <http://localhost:7860>. The image builds the web app with Node, installs CPU-only PyTorch, runs as a non-root user and has a health check. The model loads in about 10 s.

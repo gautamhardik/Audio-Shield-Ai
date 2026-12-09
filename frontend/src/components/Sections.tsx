@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUpRight, AudioLines, BrainCircuit, Gauge, Layers } from "lucide-react";
 import { motion } from "motion/react";
 import type { Health } from "../lib/api";
-import Logo from "./Logo";
+import Logo, { Wordmark } from "./Logo";
 import SpectralTerrain from "./SpectralTerrain";
 
 export const REPO_URL = "https://github.com/gautamhardik/Audio-Shield-Ai";
@@ -18,7 +18,7 @@ export function Nav({ health }: { health: Health | null | undefined }) {
   return (
     <header className="nav">
       <div className="nav-inner">
-        <a href="#top" className="nav-logo" aria-label="AudioShield home">
+        <a href="#top" className="nav-logo" aria-label="Vocto home">
           <Logo />
         </a>
         <nav className="nav-links" aria-label="Sections">
@@ -43,6 +43,9 @@ export function Hero() {
   return (
     <section className="hero" id="top">
       <div className="hero-copy">
+        <motion.div className="hero-brand" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+          <Wordmark ride />
+        </motion.div>
         <motion.span className="chip" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <AudioLines size={14} /> Synthetic speech detection
         </motion.span>
@@ -76,7 +79,7 @@ export function Hero() {
           </motion.span>
         </h1>
         <motion.p className="lede" {...rise} transition={{ ...rise.transition, delay: 0.35 }}>
-          AudioShield listens to a voice clip and tells you whether it sounds recorded or machine-made. A fine-tuned WavLM model scores
+          Vocto listens to a voice clip and tells you whether it sounds recorded or machine-made. A fine-tuned WavLM model scores
           the audio, and you can see where in the clip it reacted.
         </motion.p>
         <motion.div className="hero-cta" {...rise} transition={{ ...rise.transition, delay: 0.45 }}>
