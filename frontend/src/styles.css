@@ -200,38 +200,131 @@ h3 {
   gap: 10px;
 }
 
-.logo-word {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 1.22rem;
-  letter-spacing: -0.035em;
+.logo-mark path,
+.wm-wave path {
+  fill: none;
+  stroke-linecap: round;
 }
 
-.logo-word span {
-  font-weight: 450;
+.logo-mark .wave-real,
+.wm-wave .wave-real {
+  stroke: var(--real);
+  stroke-width: 2.8;
 }
 
-.logo-mark .bar {
-  transform-box: fill-box;
-  transform-origin: center;
+.logo-mark .wave-fake,
+.wm-wave .wave-fake {
+  stroke: var(--fake);
+  stroke-width: 2.2;
+  stroke-dasharray: 0.4 3.6;
 }
 
-.nav-logo:hover .logo-mark .bar {
-  animation: meter 0.9s ease-in-out infinite;
+.nav-logo:hover .logo-mark .wave-fake {
+  animation: wave-flow 1.2s linear infinite;
 }
 
-.nav-logo:hover .logo-mark .b2,
-.nav-logo:hover .logo-mark .b4 {
-  animation-delay: 0.15s;
+@keyframes wave-flow {
+  to {
+    stroke-dashoffset: -8;
+  }
 }
 
-.nav-logo:hover .logo-mark .b3 {
-  animation-delay: 0.3s;
+/* wordmark: Bagel Fat One, used only for the name */
+.wordmark {
+  --wm-ink: var(--ink);
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  font-family: "Bagel Fat One", var(--display);
+  font-weight: 400;
+  font-size: 1.62rem;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  color: var(--wm-ink);
 }
 
-@keyframes meter {
+.wordmark-paper {
+  --wm-ink: var(--paper-2);
+}
+
+.wm-l {
+  display: inline-block;
+}
+
+.wm-o {
+  width: 0.66em;
+  height: 0.66em;
+  margin: 0 0.015em 0.03em;
+  overflow: visible;
+}
+
+.wm-o circle {
+  fill: none;
+  stroke-width: 7.5;
+}
+
+.wm-o-real circle {
+  stroke: var(--real);
+}
+
+.wm-o-real rect {
+  fill: var(--real);
+}
+
+.wm-o-fake circle {
+  stroke: var(--fake);
+  stroke-dasharray: 0.6 8.6;
+  stroke-linecap: round;
+}
+
+.wm-o-fake rect {
+  fill: var(--fake);
+}
+
+.wordmark-ride {
+  font-size: clamp(3.8rem, 8.2vw, 7.2rem);
+  padding-bottom: 0.42em;
+}
+
+.wordmark-ride .wm-l {
+  animation: ride 2.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.18s);
+}
+
+.wm-wave {
+  position: absolute;
+  left: -4%;
+  bottom: 0;
+  width: 108%;
+  height: 0.5em;
+  overflow: visible;
+}
+
+.wm-wave .wave-real {
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.wm-wave .wave-fake {
+  stroke-width: 2.4;
+  stroke-dasharray: 1 9;
+  vector-effect: non-scaling-stroke;
+  animation: wave-flow-wide 2.8s linear infinite;
+}
+
+@keyframes ride {
+  0%,
+  100% {
+    transform: translateY(-0.08em);
+  }
   50% {
-    transform: scaleY(0.55);
+    transform: translateY(0.08em);
+  }
+}
+
+@keyframes wave-flow-wide {
+  to {
+    stroke-dashoffset: -60;
   }
 }
 
@@ -361,10 +454,25 @@ main {
   display: grid;
   grid-template-columns: 1.02fr 1fr;
   gap: 40px;
-  align-items: center;
-  padding: 64px 0 40px;
+  column-gap: 64px;
+  row-gap: 30px;
+  align-items: start;
+  align-content: start;
+  padding: 36px 0 40px;
   min-height: calc(100vh - 70px);
-  max-height: 900px;
+  /* wider than the page column on large screens, so the headline and the
+     spectrogram move out towards the edges beside the centred wordmark */
+  --hero-w: max(100%, min(1320px, calc(100vw - 160px)));
+  width: var(--hero-w);
+  margin-left: calc((100% - var(--hero-w)) / 2);
+}
+
+.hero-top {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
 }
 
 .chip {
@@ -384,7 +492,7 @@ main {
   line-height: 0.92;
   font-weight: 760;
   letter-spacing: -0.05em;
-  margin: 22px 0 26px;
+  margin: 0 0 26px;
 }
 
 .h1-word {
@@ -1420,7 +1528,8 @@ main {
   .hero {
     grid-template-columns: 1fr;
     min-height: auto;
-    max-height: none;
+    max-height: none;    width: auto;
+    margin-left: 0;
   }
   .hero-visual {
     height: 420px;

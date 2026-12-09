@@ -1,5 +1,5 @@
 {
-  "name": "audioshield-web",
+  "name": "vocto-web",
   "private": true,
   "version": "2.0.0",
   "type": "module",
@@ -13,6 +13,7 @@
     "@fontsource-variable/bricolage-grotesque": "5.3.1",
     "@fontsource-variable/hanken-grotesk": "5.3.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource/bagel-fat-one": "5.3.1",
     "lucide-react": "1.89.0",
     "motion": "15.0.2",
     "react": "19.3.1",

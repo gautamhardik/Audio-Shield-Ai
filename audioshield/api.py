@@ -163,7 +163,7 @@ def create_app(
         yield
 
     app = FastAPI(
-        title="AudioShield",
+        title="Vocto",
         version=__version__,
         description="Detects synthetic (deepfake) speech in short audio clips.",
         lifespan=lifespan,
@@ -264,6 +264,6 @@ def create_app(
 
         @app.get("/")
         async def index() -> dict:
-            return {"name": "AudioShield API", "docs": "/docs", "health": "/api/health"}
+            return {"name": "Vocto API", "docs": "/docs", "health": "/api/health"}
 
     return app
