@@ -19,7 +19,7 @@ export function Nav({ health }: { health: Health | null | undefined }) {
     <header className="nav">
       <div className="nav-inner">
         <a href="#top" className="nav-logo" aria-label="Vocto home">
-          <Logo />
+          <Logo withMark={false} />
         </a>
         <nav className="nav-links" aria-label="Sections">
           <a href="#analyze">Analyze</a>
@@ -208,7 +208,7 @@ export function ModelCard() {
         <motion.div className="card metric-card" {...rise}>
           <div className="card-head">
             <span className="eyebrow">Fake-or-Real test set</span>
-            <span className="tag tag-real">same source as training</span>
+            <span className="tag tag-sky">same source as training</span>
           </div>
           <div className="big-metric">
             99.7<small>%</small>
@@ -233,7 +233,7 @@ export function ModelCard() {
         <motion.div className="card metric-card" {...rise} transition={{ ...rise.transition, delay: 0.08 }}>
           <div className="card-head">
             <span className="eyebrow">ASVspoof 2019 LA</span>
-            <span className="tag tag-fake">cross-dataset test</span>
+            <span className="tag tag-sand">cross-dataset test</span>
           </div>
           <div className="big-metric">
             61.5<small>%</small>
