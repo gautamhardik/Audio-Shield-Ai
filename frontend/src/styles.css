@@ -15,6 +15,16 @@
   --real: #2f9e77;
   --real-soft: #d3ecdf;
   --amber: #e9a23b;
+  /* "Cool garden" accents: sage, sky and lilac, used as soft tints */
+  --real-tint: #d6ebe0;
+  --fake-tint: #f4dcd5;
+  --sky: #4f86b8;
+  --sky-tint: #dbe7f3;
+  --sky-wash: #e6edf3;
+  --lilac: #8a6fb0;
+  --lilac-tint: #e5def0;
+  --lilac-wash: #ece8f2;
+  --sand-tint: #f1e6cc;
   --radius: 22px;
   --radius-sm: 14px;
   --shadow: 0 1px 0 rgba(21, 25, 29, 0.04), 0 18px 40px -26px rgba(21, 25, 29, 0.35);
@@ -155,7 +165,7 @@ h3 {
 }
 
 .nav-links a:hover {
-  background: var(--paper-3);
+  background: var(--sky-tint);
 }
 
 .status {
@@ -382,6 +392,40 @@ main {
 
 .section {
   padding: 96px 0 24px;
+}
+
+/* full-width tinted bands behind alternate sections */
+#how,
+#model {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: 96px;
+}
+
+#how::before,
+#model::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  z-index: -1;
+}
+
+#how::before {
+  background: var(--sky-wash);
+}
+
+#model::before {
+  background: var(--lilac-wash);
+}
+
+#how .eyebrow {
+  color: var(--sky);
+}
+
+#model .section-head .eyebrow {
+  color: var(--lilac);
 }
 
 .section-head {
@@ -734,8 +778,8 @@ main {
 
 .dropzone:hover,
 .dropzone.over {
-  border-color: var(--ink);
-  background: #e6e9e2;
+  border-color: var(--real);
+  background: var(--real-tint);
 }
 
 .dropzone.over {
@@ -1300,6 +1344,31 @@ main {
   gap: 2px;
 }
 
+.stats .stat:nth-child(5n + 1) {
+  background: var(--sky-tint);
+  border-color: #c9d9ea;
+}
+
+.stats .stat:nth-child(5n + 2) {
+  background: var(--lilac-tint);
+  border-color: #d6cbe6;
+}
+
+.stats .stat:nth-child(5n + 3) {
+  background: var(--sand-tint);
+  border-color: #e6d6b0;
+}
+
+.stats .stat:nth-child(5n + 4) {
+  background: var(--sky-tint);
+  border-color: #c9d9ea;
+}
+
+.stats .stat:nth-child(5n + 5) {
+  background: var(--lilac-tint);
+  border-color: #d6cbe6;
+}
+
 .stat strong {
   font-family: var(--display);
   font-size: 1.4rem;
@@ -1351,11 +1420,31 @@ main {
 .step-icon {
   width: 42px;
   height: 42px;
-  border-radius: 13px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--ink);
-  color: var(--paper-2);
+  background: var(--step-tint);
+  color: var(--step-ink);
+}
+
+.step:nth-child(1) {
+  --step-ink: var(--real);
+  --step-tint: var(--real-tint);
+}
+
+.step:nth-child(2) {
+  --step-ink: var(--sky);
+  --step-tint: var(--sky-tint);
+}
+
+.step:nth-child(3) {
+  --step-ink: var(--fake);
+  --step-tint: var(--fake-tint);
+}
+
+.step:nth-child(4) {
+  --step-ink: var(--lilac);
+  --step-tint: var(--lilac-tint);
 }
 
 .step h3 {
@@ -1380,13 +1469,13 @@ main {
 .glyph span {
   flex: 1;
   border-radius: 2px;
-  background: var(--paper-3);
+  background: var(--step-tint, var(--paper-3));
   animation: glyph 1.6s ease-in-out infinite alternate;
   transform-origin: bottom;
 }
 
 .step:hover .glyph span {
-  background: var(--ink);
+  background: var(--step-ink, var(--ink));
 }
 
 .glyph-3 span:nth-child(n + 8) {
@@ -1412,6 +1501,16 @@ main {
 
 .metric-card {
   padding: 22px;
+}
+
+.model-grid .metric-card:nth-child(1) {
+  background: var(--real-tint);
+  border-color: #c2e0d0;
+}
+
+.model-grid .metric-card:nth-child(2) {
+  background: var(--fake-tint);
+  border-color: #ecc9bf;
 }
 
 .big-metric {
